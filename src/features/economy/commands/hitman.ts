@@ -1,6 +1,6 @@
 import assert from 'node:assert'
 
-import { ChannelType, Permission, PunishmentPurpose } from '../../../common/application-event.js'
+import { ChannelType, PunishmentPurpose } from '../../../common/application-event.js'
 import type { ChatCommandContext, ChatCommandCooldown, ChatCommandRequirements } from '../../../common/commands.js'
 import { ChatCommandGroup, ChatCommandHandler, CooldownType } from '../../../common/commands.js'
 import Duration from '../../../utility/duration.js'
@@ -46,7 +46,7 @@ export default class Hitman extends ChatCommandHandler {
 
     if (amount < EconomyHitman.min || amount > EconomyHitman.max) {
       context.resetCooldown()
-      return `${context.username}, amount must be between ${EconomyHitman.min} and ${EconomyHitman.max} aura.`
+      return `${context.username}, the amount must be between ${EconomyHitman.min.toLocaleString('en-US')} and ${EconomyHitman.max.toLocaleString('en-US')} aura.`
     }
 
     const sameGuildError = await inSameGuildToGameMute(context, targetUser)
@@ -63,7 +63,11 @@ export default class Hitman extends ChatCommandHandler {
       const total = account.total()
       if (total < amount) {
         context.resetCooldown()
-        return `${responsibleUser.displayName()}, you need ${amount - total} more aura to use this!`
+        return context.app.i18n.t(($) => $['economy.need-more-aura'], {
+          username: responsibleUser.displayName(),
+          amount: amount - total,
+          cost: amount
+        })
       }
 
       account.decrease(amount, { reason: EconomyReason.Hitman, byUser: targetId })
@@ -74,7 +78,7 @@ export default class Hitman extends ChatCommandHandler {
     assert.ok(seconds >= 60) // Hypixel minimum time
     const muteDuration = Duration.seconds(seconds)
 
-    if ((await targetUser.permission()) < Permission.Helper && !(await targetUser.immune())) {
+    if (!(await context.message.user.isStaff()) && !(await context.message.user.immune())) {
       await targetUser.mute(
         context.eventHelper.fillBaseEvent(),
         PunishmentPurpose.Game,
