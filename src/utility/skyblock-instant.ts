@@ -128,7 +128,7 @@ export interface InstantOptions {
 }
 
 export class SkyblockEvents {
-  private static readonly ElectionEnds = { month: 6, day: 27, minute: 0, hour: 0, second: 0 }
+  private static readonly ElectionEnds = { month: 3, day: 27, minute: 0, hour: 0, second: 0 }
 
   private static readonly DerpyMayorBaseTime = SkyblockInstant.toTimestamp({ ...this.ElectionEnds, year: 440 })
   private static readonly JerryMayorBaseTime = SkyblockInstant.toTimestamp({ ...this.ElectionEnds, year: 448 })
