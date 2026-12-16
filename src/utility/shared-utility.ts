@@ -142,7 +142,7 @@ export async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-export async function gracefullyExitProcess(exitCode: number): Promise<void> {
+export async function gracefullyExitProcess(exitCode: number): Promise<never> {
   const timeout = sleep(30_000).then(() => {
     // fallback to normal console if it fails to flush logs
     // eslint-disable-next-line no-restricted-syntax
@@ -155,6 +155,7 @@ export async function gracefullyExitProcess(exitCode: number): Promise<void> {
   })
 
   await timeout
+  process.exit(exitCode)
 }
 
 /**
