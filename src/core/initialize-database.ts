@@ -1388,7 +1388,7 @@ function migrateGeneralConfig(
   }
 
   const path = application.getConfigFilePath('application.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old general Application configuration file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<GeneralConfig>
@@ -1417,7 +1417,7 @@ function migrateFeaturesConfig(
   }
 
   const path = application.getConfigFilePath('features-manager.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old Plugins configuration file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<PluginConfig>
@@ -1447,7 +1447,7 @@ function migrateCommandsConfig(
   }
 
   const path = application.getConfigFilePath('commands.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old Chat Commands configuration file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<CommandsConfig>
@@ -1487,7 +1487,7 @@ function migrateModeration(
   }
 
   const path = application.getConfigFilePath('moderation.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old moderation file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<ModerationConfig>
@@ -1543,7 +1543,7 @@ function migratePunishments(
   }
 
   const path = application.getConfigFilePath('punishments.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old punishments file. Migrating this file into the new system...')
 
   const insert = database.prepare(
@@ -1616,7 +1616,7 @@ function migrateCommandsHeat(
   }
 
   const path = application.getConfigFilePath('commands-heat.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old commands-heat file. Migrating this file into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as OldType
@@ -1658,7 +1658,7 @@ function migrateMinecraftAntispamConfig(
   }
 
   const path = application.getConfigFilePath('minecraft-antispam.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old Minecraft antispam file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<SanitizerConfig>
@@ -1710,7 +1710,7 @@ function migrateMinecraftConfig(
   }
 
   const path = application.getConfigFilePath('minecraft-manager.json')
-  if (!fs.existsSync(path)) return []
+  if (path === undefined || !fs.existsSync(path)) return []
   logger.info('Found old Minecraft configuration file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<OldMinecraftConfig>
@@ -1789,7 +1789,7 @@ function migrateDiscordConfigurations(
   }
 
   const path = application.getConfigFilePath('discord.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old Discord general configurations file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<DiscordConfig>
@@ -1854,7 +1854,7 @@ function migrateDiscordLeaderboards(
   }
 
   const path = application.getConfigFilePath('discord-leaderboards.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old Discord leaderboard file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<OldLeaderboardConfig>
@@ -1909,7 +1909,7 @@ function migrateDiscordTemporarilyInteractions(
   }
 
   const path = application.getConfigFilePath('discord-temp-events.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old Discord temporarily interactions file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<MessageDeleterConfig>
@@ -1952,7 +1952,7 @@ function migrateDiscordEmojis(
   }
 
   const path = application.getConfigFilePath('discord-registered-emoji.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old Discord Emojis file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<EmojiConfig>
@@ -1981,7 +1981,7 @@ function migrateMinecraftSessionFiles(
 ): void {
   const sessionDirectoryName = 'minecraft-sessions'
   const sessionDirectory = application.getConfigFilePath(sessionDirectoryName)
-  if (!fs.existsSync(sessionDirectory)) return
+  if (sessionDirectory === undefined || !fs.existsSync(sessionDirectory)) return
 
   const allFiles = fs.readdirSync(sessionDirectory)
   if (allFiles.length === 0) {
@@ -2046,7 +2046,7 @@ function migrateMinecraftAccountsSettings(
   }
 
   const directory = application.getConfigFilePath('minecraft-toggles')
-  if (!fs.existsSync(directory)) return
+  if (directory === undefined || !fs.existsSync(directory)) return
 
   const allFiles = fs.readdirSync(directory)
   if (allFiles.length === 0) {
@@ -2090,7 +2090,7 @@ function migrateScoresManagerConfig(
   }
 
   const path = application.getConfigFilePath('scores-manager.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old Scores configuration file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<ScoreManagerConfig>
@@ -2137,7 +2137,7 @@ function migrateLanguageConfigurations(
   }
 
   const path = application.getConfigFilePath('language.json')
-  if (!fs.existsSync(path)) return
+  if (path === undefined || !fs.existsSync(path)) return
   logger.info('Found old language configurations file. Migrating it into the new system...')
 
   const oldObject = JSON.parse(fs.readFileSync(path, 'utf8')) as Partial<LanguageConfig>

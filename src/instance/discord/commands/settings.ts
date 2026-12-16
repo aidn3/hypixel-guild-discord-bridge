@@ -1444,11 +1444,13 @@ async function minecraftInstanceAdd(
     embed.description += `- initializing the Minecraft instance\n`
     await application.minecraftManager.initiateAndStart({ name: instanceName, proxy: proxy })
   } catch (error: unknown) {
-    embed.description += `- ERROR: Failed to add minecraft instance. ${errorMessage(error)}\n`
+    errorHandler.error('initializing new Minecraft instance', error)
+    embed.description += `- ERROR: Failed to add minecraft instance. Ask Admin for help.`
     embed.color = Color.Error
 
     embed.description += `- Deleting all data of this instance\n`
     application.core.minecraftSessions.deleteInstance(instanceName)
+    embed.description += `- Good bye\n`
 
     sleepTimeout.resolve(true)
   }
@@ -1593,17 +1595,6 @@ class ProxyParseError extends Error {
   constructor(readonly displayMessage: string) {
     super()
   }
-}
-
-function errorMessage(error: unknown): string {
-  if (error === undefined || error === null) return `${error}`
-
-  if (typeof error === 'string') return error
-  if (typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
-    return error.message
-  }
-
-  return JSON.stringify(error)
 }
 
 async function minecraftInstanceClear(

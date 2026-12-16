@@ -113,20 +113,12 @@ export class Core extends Instance {
     this.conditonsRegistry = new ConditionsRegistry()
 
     const sqliteName = 'users.sqlite'
-    this.sqliteManager = new SqliteManager(
-      application,
-      this.logger,
-      application.memoryOnly ? undefined : application.getConfigFilePath(sqliteName)
-    )
+    this.sqliteManager = new SqliteManager(application, this.logger, application.getConfigFilePath(sqliteName))
     initializeCoreDatabase(this.application, this.sqliteManager, sqliteName)
 
     const hypixelName = 'hypixel.sqlite'
     const hypixelLogger = Logger.getLogger('Hypixel-API')
-    this.hypixelManager = new SqliteManager(
-      application,
-      hypixelLogger,
-      application.memoryOnly ? undefined : application.getConfigFilePath(hypixelName)
-    )
+    this.hypixelManager = new SqliteManager(application, hypixelLogger, application.getConfigFilePath(hypixelName))
     initializeHypixelDatabase(this.hypixelManager, hypixelName)
 
     this.configurationsManager = new ConfigurationsManager(this.sqliteManager)
