@@ -2,19 +2,19 @@ import assert from 'node:assert'
 import crypto from 'node:crypto'
 import Http from 'node:http'
 
-import type { Logger } from 'log4js'
 import type { Client } from 'minecraft-protocol'
 import { SocksClient } from 'socks'
 
 import type { ProxyConfig } from '../../../core/minecraft/sessions-manager.js'
 import { ProxyProtocol } from '../../../core/minecraft/sessions-manager.js'
 import Duration from '../../../utility/duration.js'
+import type { LoggerTypes } from '../../../workers-manager.js'
 import { QuitProxyError } from '../handlers/state-handler.js'
 
 const DefaultProxyTimeout = Duration.seconds(60)
 
 export function resolveProxyIfExist(
-  logger: Logger,
+  logger: LoggerTypes,
   proxyConfig: ProxyConfig | undefined,
   defaultBotOptions: {
     host: string
@@ -52,7 +52,7 @@ export function resolveProxyIfExist(
 }
 
 function createHttpConnectFunction(
-  logger: Logger,
+  logger: LoggerTypes,
   proxyOptions: Omit<ProxyConfig, 'protocol'>,
   host: string,
   port: number
@@ -97,7 +97,7 @@ function createHttpConnectFunction(
 }
 
 function createSocksConnectFunction(
-  logger: Logger,
+  logger: LoggerTypes,
   proxyOptions: Omit<ProxyConfig, 'protocol'>,
   host: string,
   port: number

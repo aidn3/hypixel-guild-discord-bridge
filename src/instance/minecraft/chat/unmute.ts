@@ -30,7 +30,7 @@ export default {
         {}
       )
 
-      if (responsible !== context.clientInstance.username() && targetUser !== undefined) {
+      if (responsible !== (await context.clientInstance.username()) && targetUser !== undefined) {
         await targetUser.forgiveMute(context.eventHelper.fillBaseEvent())
       }
 

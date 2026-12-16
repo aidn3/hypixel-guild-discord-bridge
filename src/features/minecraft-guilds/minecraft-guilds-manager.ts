@@ -232,7 +232,7 @@ export class MinecraftGuildsManager extends Instance implements DisplayableInsta
     if (savedGuild !== undefined) return
     this.logger.info(`Auto registering an in-game guild for the instance ${instance.getLogName()}`)
 
-    const botUuid = instance.uuid()
+    const botUuid = await instance.uuid()
     if (botUuid === undefined) {
       this.logger.error('Tried to auto register an in-game guild but can not find the bot UUID')
       return
@@ -294,7 +294,7 @@ export class MinecraftGuildsManager extends Instance implements DisplayableInsta
     )
     if (savedGuild !== undefined) return savedGuild
 
-    const botUuid = instance.uuid()
+    const botUuid = await instance.uuid()
     if (botUuid === undefined) return
 
     const hypixelGuild = await hypixel.getGuildByPlayer(botUuid)

@@ -42,7 +42,7 @@ export abstract class Instance {
     return Logger4Js.getLogger(name)
   }
 
-  public destroy(reason?: string): void {
+  public destroy(reason?: string): void | Promise<void> {
     this.logger.debug('Destroy signal received: ', reason)
     this.abortController.abort(reason)
   }

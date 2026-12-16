@@ -180,7 +180,7 @@ export default class ScoresManager extends SubInstance<Core> {
     if (hypixel === undefined) return
 
     for (const instance of this.application.minecraftManager.getAllInstances()) {
-      const botUuid = instance.uuid()
+      const botUuid = await instance.uuid()
       if (botUuid === undefined) continue
       this.logger.trace(`Fetching guild members for bot uuid ${botUuid}`)
 
@@ -210,7 +210,7 @@ export default class ScoresManager extends SubInstance<Core> {
     const tasks: Promise<unknown>[] = []
 
     for (const instance of instances) {
-      const botUuid = instance.uuid()
+      const botUuid = await instance.uuid()
       if (botUuid !== undefined) this.database.addBotUuid(botUuid)
 
       if (instance.currentStatus() === Status.Connected) {

@@ -1,3 +1,4 @@
+import type Emittery from 'emittery'
 import type { Logger } from 'log4js'
 
 import type Application from '../../../application.js'
@@ -9,8 +10,8 @@ import type UnexpectedErrorHandler from '../../../common/unexpected-error-handle
 import Duration from '../../../utility/duration.js'
 import { setTimeoutAsync } from '../../../utility/scheduling.js'
 import { formatTime } from '../../../utility/shared-utility.js'
-import type ClientSession from '../client-session.js'
 import type MinecraftInstance from '../minecraft-instance.js'
+import type { MinecraftEvents } from '../minecraft-thread.js'
 
 export const QuitOwnVolition = 'disconnect.quitting'
 
@@ -28,50 +29,49 @@ export default class StateHandler extends SubInstance<MinecraftInstance> {
     eventHelper: EventHelper<MinecraftInstance>,
     logger: Logger,
     errorHandler: UnexpectedErrorHandler,
-    abortSignal: AbortSignal
+    abortSignal: AbortSignal,
+    clientEvents: Emittery<FromFunctions<MinecraftEvents>>
   ) {
     super(application, clientInstance, eventHelper, logger, errorHandler, abortSignal)
 
     this.loginAttempts = 0
     this.loggedIn = false
+
+    clientEvents.on(
+      'onLogin',
+      async () => {
+        this.loggedIn = true
+        await this.onLogin().catch(this.errorHandler.promiseCatch('handling login event from Minecraft'))
+      },
+      { signal: this.abortSignal }
+    )
+    clientEvents.on(
+      'onEnd',
+      async (end) => {
+        this.loggedIn = false
+        await this.onEnd(end).catch(this.errorHandler.promiseCatch('handling end event from Minecraft'))
+      },
+      { signal: this.abortSignal }
+    )
+    clientEvents.on(
+      'onDisconnect',
+      async (reason: string) => {
+        this.loggedIn = false
+        await this.onKicked(reason).catch(this.errorHandler.promiseCatch('handling disconnect event from Minecraft'))
+      },
+      { signal: this.abortSignal }
+    )
+    clientEvents.on(
+      'onError',
+      async (error: Error) => {
+        await this.onError(error).catch(this.errorHandler.promiseCatch('handling error event from Minecraft'))
+      },
+      { signal: this.abortSignal }
+    )
   }
 
   public resetLoginAttempts() {
     this.loginAttempts = 0
-  }
-
-  override registerEvents(clientSession: ClientSession): void {
-    // this will only be called after the player receives spawn packet
-    clientSession.client.on('login', () => {
-      void this.onLogin().catch(this.errorHandler.promiseCatch('handling login event from Minecraft'))
-      this.loggedIn = true
-    })
-
-    // this will always be called when connection closes
-    clientSession.client.on('end', (reason: string) => {
-      void this.onEnd(clientSession, reason).catch(this.errorHandler.promiseCatch('handling end event from Minecraft'))
-      this.loggedIn = false
-    })
-
-    // depends on protocol version. One of these will be called
-    clientSession.client.on('kick_disconnect', (packet: { reason: string }) => {
-      const formattedReason = clientSession.prismChat.fromNotch(packet.reason)
-      void this.onKicked(formattedReason.toString()).catch(
-        this.errorHandler.promiseCatch('handling kick_disconnect event from Minecraft')
-      )
-      this.loggedIn = false
-    })
-    clientSession.client.on('disconnect', (packet: { reason: string }) => {
-      const formattedReason = clientSession.prismChat.fromNotch(packet.reason)
-      void this.onKicked(formattedReason.toString()).catch(
-        this.errorHandler.promiseCatch('handling disconnect event from Minecraft')
-      )
-      this.loggedIn = false
-    })
-
-    clientSession.client.on('error', (error: Error) => {
-      void this.onError(error).catch(this.errorHandler.promiseCatch('handling error event from Minecraft'))
-    })
   }
 
   private async onLogin(): Promise<void> {
@@ -84,20 +84,23 @@ export default class StateHandler extends SubInstance<MinecraftInstance> {
     this.logger.info('Minecraft instance has connected')
   }
 
-  private async onEnd(clientSession: ClientSession, reason: string): Promise<void> {
+  private async onEnd(end: { reason: string; silentQuit: boolean }): Promise<void> {
     if (this.clientInstance.currentStatus() === Status.Failed) {
-      this.logger.warn(reason)
+      this.logger.warn(end.reason)
 
-      if (!clientSession.silentQuit) {
-        await this.clientInstance.broadcastInstanceMessage({ type: InstanceMessageType.MinecraftEnded, value: reason })
+      if (!end.silentQuit) {
+        await this.clientInstance.broadcastInstanceMessage({
+          type: InstanceMessageType.MinecraftEnded,
+          value: end.reason
+        })
       }
       return
-    } else if (reason === QuitOwnVolition) {
+    } else if (end.reason === QuitOwnVolition) {
       const reason = 'Client quit on its own volition. No further trying to reconnect.'
 
       this.logger.debug(reason)
       // eslint-disable-next-line unicorn/prefer-ternary
-      if (clientSession.silentQuit) {
+      if (end.silentQuit) {
         //TODO: properly handle silent quit
         await this.clientInstance.setAndBroadcastNewStatus(Status.Ended)
       } else {
@@ -107,11 +110,11 @@ export default class StateHandler extends SubInstance<MinecraftInstance> {
     } else {
       await this.clientInstance.setAndBroadcastNewStatusWithMessage(Status.Ended, {
         type: InstanceMessageType.MinecraftConnectionTerminated,
-        value: reason
+        value: end.reason
       })
     }
 
-    this.logger.debug(`Client quit with the reason: ${reason}`)
+    this.logger.debug(`Client quit with the reason: ${end.reason}`)
     await this.tryRestarting()
   }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert'
 
+import type Emittery from 'emittery'
 import type { Logger } from 'log4js'
-import type { Client } from 'minecraft-protocol'
 import PromiseQueue from 'promise-queue'
 
 import type Application from '../../../application.js'
@@ -14,8 +14,8 @@ import type { GameToggleConfig } from '../../../core/minecraft/minecraft-account
 import Duration from '../../../utility/duration.js'
 import { setIntervalAsync, setTimeoutAsync } from '../../../utility/scheduling.js'
 import { sleep } from '../../../utility/shared-utility.js'
-import type ClientSession from '../client-session.js'
 import type MinecraftInstance from '../minecraft-instance.js'
+import type { MinecraftEvents } from '../minecraft-thread.js'
 
 export default class GameTogglesHandler extends SubInstance<MinecraftInstance> {
   /*
@@ -62,7 +62,7 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance> {
       async () => {
         if (!this.ready) return
 
-        const uuid = this.clientInstance.uuid()
+        const uuid = await this.clientInstance.uuid()
         if (uuid === undefined) return
 
         const config = this.getConfig(uuid)
@@ -80,10 +80,10 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance> {
 
     this.application.on(
       'chat',
-      (event) => {
+      async (event) => {
         if (event.instance !== this.clientInstance) return
 
-        const uuid = this.clientInstance.uuid()
+        const uuid = await this.clientInstance.uuid().catch(() => undefined)
         assert.ok(uuid !== undefined)
         const config = this.getConfig(uuid)
 
@@ -97,10 +97,10 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance> {
 
     this.application.on(
       'minecraftChat',
-      (event: MinecraftRawChatEvent) => {
+      async (event: MinecraftRawChatEvent) => {
         if (event.message.length === 0 || event.instance !== this.clientInstance) return
 
-        const uuid = this.clientInstance.uuid()
+        const uuid = await this.clientInstance.uuid().catch(() => undefined)
         if (uuid === undefined) {
           this.logger.warn("minecraftChat event was received while the handler isn't ready yet. Ignoring this event.")
           return
@@ -220,7 +220,7 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance> {
 
     this.readyRefresh ??= setTimeoutAsync(
       async () => {
-        const uuid = this.clientInstance.uuid()
+        const uuid = await this.clientInstance.uuid().catch(() => undefined)
         assert.ok(uuid !== undefined)
         const config = this.application.core.minecraftAccounts.get(uuid)
 
@@ -242,8 +242,8 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance> {
   }
 
   private async setPrepared(): Promise<void> {
-    const newUuid = this.clientInstance.uuid()
-    const username = this.clientInstance.username()
+    const newUuid = await this.clientInstance.uuid()
+    const username = await this.clientInstance.username()
     assert.ok(newUuid !== undefined)
     assert.ok(username !== undefined)
 
