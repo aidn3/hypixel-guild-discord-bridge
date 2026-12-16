@@ -17,7 +17,7 @@ import { sleep } from '../../../utility/shared-utility.js'
 import type ClientSession from '../client-session.js'
 import type MinecraftInstance from '../minecraft-instance.js'
 
-export default class GameTogglesHandler extends SubInstance<MinecraftInstance, ClientSession> {
+export default class GameTogglesHandler extends SubInstance<MinecraftInstance> {
   /*
    Wait for client to be afk in the world before allowing the routine
    */
@@ -44,9 +44,19 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance, C
     eventHelper: EventHelper<MinecraftInstance>,
     logger: Logger,
     errorHandler: UnexpectedErrorHandler,
-    abortSignal: AbortSignal
+    abortSignal: AbortSignal,
+    clientEvents: Emittery<FromFunctions<MinecraftEvents>>
   ) {
     super(application, clientInstance, eventHelper, logger, errorHandler, abortSignal)
+
+    clientEvents.on(
+      'onLoginOrRespawn',
+      () => {
+        void this.setPrepared().catch(this.errorHandler.promiseCatch('set game-toggle status to prepared'))
+        this.resetReady()
+      },
+      { signal: this.abortSignal }
+    )
 
     setIntervalAsync(
       async () => {
@@ -203,24 +213,6 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance, C
       .finally(() => {
         this.sentCommands--
       })
-  }
-
-  override registerEvents(clientSession: ClientSession): void {
-    assert.ok(!this.abortSignal.aborted)
-    this.initializeReadySignal(clientSession.client)
-  }
-
-  private initializeReadySignal(client: Client): void {
-    // first spawn packet
-    client.on('login', () => {
-      void this.setPrepared().catch(this.errorHandler.promiseCatch('set game-toggle status to prepared'))
-      this.resetReady()
-    })
-    // change world packet
-    client.on('respawn', () => {
-      void this.setPrepared().catch(this.errorHandler.promiseCatch('set game-toggle status to prepared'))
-      this.resetReady()
-    })
   }
 
   private resetReady(): void {

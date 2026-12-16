@@ -19,7 +19,7 @@ import type MinecraftInstance from './minecraft-instance.js'
  * That means data within must be done within a cycle and not separated by an "async/await".
  * So all data must be "whole" across cycles at all times.
  */
-export class GuildManager extends SubInstance<MinecraftInstance, void> {
+export class GuildManager extends SubInstance<MinecraftInstance> {
   public static readonly DefaultDataExpire = Duration.seconds(30)
   private readonly commandQueue = new PromiseQueue(1)
   private guildData: GuildFetch | undefined

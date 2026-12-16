@@ -1,14 +1,28 @@
 import { hash } from 'node:crypto'
 
 import type { ApplicationEmojiManager, Client } from 'discord.js'
+import type { Logger } from 'log4js'
 
+import type Application from '../../../application.js'
+import type EventHelper from '../../../common/event-helper.js'
 import SubInstance from '../../../common/sub-instance.js'
+import type UnexpectedErrorHandler from '../../../common/unexpected-error-handler.js'
 import type { EmojiConfig } from '../../../core/discord/discord-emojis.js'
 import { AllEmojis } from '../common/discord-config.js'
 import type DiscordInstance from '../discord-instance.js'
 
-export default class EmojiHandler extends SubInstance<DiscordInstance, Client> {
-  override registerEvents(client: Client): void {
+export default class EmojiHandler extends SubInstance<DiscordInstance> {
+  public constructor(
+    application: Application,
+    clientInstance: DiscordInstance,
+    eventHelper: EventHelper<DiscordInstance>,
+    logger: Logger,
+    errorHandler: UnexpectedErrorHandler,
+    abortSignal: AbortSignal,
+    client: Client
+  ) {
+    super(application, clientInstance, eventHelper, logger, errorHandler, abortSignal)
+
     client.on('clientReady', (readyClient) => {
       void this.registerEmojis(readyClient.application.emojis).catch(
         this.errorHandler.promiseCatch('registering emojis in guild')

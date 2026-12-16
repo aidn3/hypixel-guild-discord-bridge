@@ -10,11 +10,7 @@ import type { User } from '../../common/user.js'
 
 import type { SpontaneousEvents } from './spontaneous-events.js'
 
-export abstract class SpontaneousEventHandler extends SubInstance<SpontaneousEvents, void> {
-  override registerEvents() {
-    // do nothing
-  }
-
+export abstract class SpontaneousEventHandler extends SubInstance<SpontaneousEvents> {
   public abstract enabled(): boolean
 
   protected async broadcastMessage(message: string, color: Color): Promise<void> {

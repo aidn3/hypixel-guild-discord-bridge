@@ -15,7 +15,7 @@ import Duration from '../../utility/duration.js'
 import { setIntervalAsync } from '../../utility/scheduling.js'
 import type { Core } from '../core.js'
 
-export default class ScoresManager extends SubInstance<Core, void> {
+export default class ScoresManager extends SubInstance<Core> {
   public static readonly DeleteMembersOlderThan = Duration.years(3)
   public static readonly DeleteMessagesOlderThan = Duration.years(3)
   public static readonly LeniencyTime = Duration.minutes(5)

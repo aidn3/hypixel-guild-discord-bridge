@@ -21,7 +21,7 @@ import type { ButtonDatabase, DiscordPersistentInstance } from './button-databas
 import { DiscordInstanceHistoryButtonType } from './button-database.js'
 import type { MinecraftActionButtons } from './minecraft-action-buttons.js'
 
-export class ActionsInteraction extends SubInstance<MinecraftActionButtons, void> {
+export class ActionsInteraction extends SubInstance<MinecraftActionButtons> {
   constructor(
     application: Application,
     instance: MinecraftActionButtons,

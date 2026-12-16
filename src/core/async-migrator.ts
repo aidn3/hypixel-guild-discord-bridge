@@ -9,7 +9,7 @@ import { setIntervalAsync } from '../utility/scheduling.js'
 
 import type { Core } from './core.js'
 
-export class AsyncMigrator extends SubInstance<Core, never> {
+export class AsyncMigrator extends SubInstance<Core> {
   public constructor(
     application: Application,
     clientInstance: Core,

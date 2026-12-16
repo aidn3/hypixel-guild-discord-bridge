@@ -12,10 +12,9 @@ import type EventHelper from '../../../common/event-helper.js'
 import SubInstance from '../../../common/sub-instance.js'
 import type UnexpectedErrorHandler from '../../../common/unexpected-error-handler.js'
 import { HeatResult, HeatType } from '../../../core/moderation/commands-heat.js'
-import type ClientSession from '../client-session.js'
 import type MinecraftInstance from '../minecraft-instance.js'
 
-export default class PunishmentHandler extends SubInstance<MinecraftInstance, ClientSession> {
+export default class PunishmentHandler extends SubInstance<MinecraftInstance> {
   constructor(
     application: Application,
     clientInstance: MinecraftInstance,

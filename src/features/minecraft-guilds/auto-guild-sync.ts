@@ -1,7 +1,6 @@
 import assert from 'node:assert'
 
 import type { Logger } from 'log4js'
-import type { Client } from 'minecraft-protocol'
 import type PromiseQueue from 'promise-queue'
 
 import type Application from '../../application.js'
@@ -19,7 +18,7 @@ import { findInstanceByGuild, resolveGuildRank } from './commands/utlity.js'
 import type { Database, MinecraftGuild } from './database.js'
 import type { MinecraftGuildsManager } from './minecraft-guilds-manager.js'
 
-export class AutoGuildSync extends SubInstance<MinecraftGuildsManager, Client> {
+export class AutoGuildSync extends SubInstance<MinecraftGuildsManager> {
   private static readonly CheckGuildEvery = Duration.hours(2)
   private static readonly AutoUpdateRoleEvery = Duration.days(3)
   private static readonly CheckGuildRanksEvery = Duration.minutes(1)

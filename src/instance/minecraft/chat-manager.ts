@@ -47,7 +47,7 @@ import type MessageAssociation from './common/message-association.js'
 import { stufDecode } from './common/stuf.js'
 import type MinecraftInstance from './minecraft-instance.js'
 
-export default class ChatManager extends SubInstance<MinecraftInstance, ClientSession> {
+export default class ChatManager extends SubInstance<MinecraftInstance> {
   /*
    * It is well known race condition may happen
    * letting some messages arrive earlier than others if they take longer to process.

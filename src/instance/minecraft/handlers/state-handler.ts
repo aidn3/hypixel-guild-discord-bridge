@@ -15,7 +15,7 @@ import type MinecraftInstance from '../minecraft-instance.js'
 export const QuitOwnVolition = 'disconnect.quitting'
 
 export const QuitProxyError = 'Proxy encountered a problem while connecting'
-export default class StateHandler extends SubInstance<MinecraftInstance, ClientSession> {
+export default class StateHandler extends SubInstance<MinecraftInstance> {
   private static readonly MaxLoginAttempts = 100
   private static readonly MaxDuration = Duration.minutes(5)
 

@@ -19,7 +19,7 @@ import { DefaultCommandFooter } from '../common/discord-config.js'
 import type DiscordInstance from '../discord-instance.js'
 import { DefaultTimeout, interactivePaging } from '../utility/discord-pager.js'
 
-export default class Leaderboard extends SubInstance<DiscordInstance, Client> {
+export default class Leaderboard extends SubInstance<DiscordInstance> {
   private static readonly EntriesPerPage = 10
   private static readonly CheckUpdateEvery = Duration.minutes(1)
   private static readonly UpdateEvery = Duration.minutes(30)
