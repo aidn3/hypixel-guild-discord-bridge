@@ -59,7 +59,7 @@ export class SkyblockVampireLevel extends ConditionHandler<SkyblockVampireLevelO
     }
 
     const highestExperience = profiles
-      .map((profile) => profile.slayer?.slayer_bosses.vampire.xp ?? 0)
+      .map((profile) => profile.slayer?.slayer_bosses.vampire?.xp ?? 0)
       // eslint-disable-next-line unicorn/no-array-reduce
       .reduce((a, b) => Math.max(a, b))
     const highestLevel = getSlayerLevel(highestExperience, 'vampire')
