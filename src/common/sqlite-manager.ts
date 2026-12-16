@@ -122,8 +122,10 @@ export class SqliteManager {
         integrityCheck('full')
         if (changed && !newlyCreated) {
           const backupPath = this.application.getBackupPath(sqliteName)
-          this.logger.debug(`Backing up old database before committing changes. backup path: ${backupPath}`)
-          this.backup(backupPath)
+          if (backupPath !== undefined) {
+            this.logger.debug(`Backing up old database before committing changes. backup path: ${backupPath}`)
+            this.backup(backupPath)
+          }
         }
 
         this.logger.info('Database schema is on latest version')
