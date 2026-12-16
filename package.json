@@ -53,6 +53,7 @@
     "axios": "^1.20.0",
     "bad-words": "3.0.4",
     "bufferutil": "^4.0.1",
+    "comlink": "^4.4.2",
     "compare-versions": "^6.1.1",
     "discord.js": "^14.27.0",
     "emittery": "^1.2.0",

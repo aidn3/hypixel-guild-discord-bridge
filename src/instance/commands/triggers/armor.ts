@@ -2,7 +2,6 @@ import type { Content } from '../../../common/application-event.js'
 import { ContentType } from '../../../common/application-event.js'
 import type { ChatCommandContext } from '../../../common/commands.js'
 import { ChatCommandGroup, ChatCommandHandler } from '../../../common/commands.js'
-import MinecraftRenderer from '../../../utility/minecraft-renderer.js'
 import {
   getSelectedSkyblockProfile,
   getUuidIfExists,
@@ -26,7 +25,8 @@ export default class Armor extends ChatCommandHandler {
   async handler(context: ChatCommandContext): Promise<Content | string> {
     const givenUsername = context.args[0] ?? context.username
 
-    if (!MinecraftRenderer.renderSupported()) {
+    const renderer = context.app.minecraftRenderer
+    if (renderer === undefined) {
       return context.app.i18n.t(($) => $['commands.error.minecraft-render-not-supported-on-host'])
     }
 
@@ -53,7 +53,12 @@ export default class Armor extends ChatCommandHandler {
       return context.app.i18n.t(($) => $['commands.armor.none'], { username: givenUsername })
     }
 
-    const images = slots.map((slot) => MinecraftRenderer.renderLore(slot.Name, slot.Lore))
+    const images = []
+    for (const slot of slots) {
+      const image = await renderer.renderLore(slot.Name, slot.Lore)
+      images.push(image)
+    }
+
     return {
       type: ContentType.ImageBased,
       content: images,

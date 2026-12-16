@@ -1,10 +1,8 @@
-import { setImmediate } from 'node:timers/promises'
-
+import type { MinecraftRendererType } from '../../../application.js'
 import type { Content } from '../../../common/application-event.js'
 import { ContentType } from '../../../common/application-event.js'
 import type { ChatCommandContext } from '../../../common/commands.js'
 import { ChatCommandGroup, ChatCommandHandler } from '../../../common/commands.js'
-import MinecraftRenderer from '../../../utility/minecraft-renderer.js'
 import {
   getSelectedSkyblockProfile,
   getUuidIfExists,
@@ -29,7 +27,8 @@ export default class Inventory extends ChatCommandHandler {
     const givenUsername = context.args[0] ?? context.username
     const givenBar = context.args[1] ?? '1'
 
-    if (!MinecraftRenderer.renderSupported()) {
+    const renderer = context.app.minecraftRenderer
+    if (renderer === undefined) {
       return context.app.i18n.t(($) => $['commands.error.minecraft-render-not-supported-on-host'])
     }
 
@@ -56,7 +55,7 @@ export default class Inventory extends ChatCommandHandler {
     }
 
     const inventory = await parseEncodedNbt<{ i: InventoryItem[] }>(inventoryRaw)
-    const images = await this.renderBar(inventory.i, parsedBar)
+    const images = await this.renderBar(renderer, inventory.i, parsedBar)
     if (images.length === 0) {
       return context.app.i18n.t(($) => $['commands.inventory.nothing-to-render'], {
         username: givenUsername,
@@ -75,7 +74,11 @@ export default class Inventory extends ChatCommandHandler {
     }
   }
 
-  private async renderBar(slots: InventoryItem[], line: number): Promise<Buffer[]> {
+  private async renderBar(
+    renderer: NonNullable<MinecraftRendererType>,
+    slots: InventoryItem[],
+    line: number
+  ): Promise<Buffer[]> {
     const BarSize = 9
     const chunk = slots.slice((line - 1) * BarSize, line * BarSize)
 
@@ -83,12 +86,8 @@ export default class Inventory extends ChatCommandHandler {
     for (const slot of chunk) {
       if (!('tag' in slot) || slot.Count === 0) continue
 
-      const image = MinecraftRenderer.renderLore(slot.tag.display.Name, slot.tag.display.Lore)
+      const image = await renderer.renderLore(slot.tag.display.Name, slot.tag.display.Lore)
       result.push(image)
-
-      // added delay between rendering to ensure
-      // other application tasks have chance to execute without timing out
-      await setImmediate(() => undefined)
     }
 
     return result

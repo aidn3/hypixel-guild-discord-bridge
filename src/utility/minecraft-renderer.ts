@@ -1,30 +1,21 @@
+import assert from 'node:assert'
+import process from 'node:process'
+import NodeThreads from 'node:worker_threads'
+
+import type { createCanvas as createCanvasType } from '@napi-rs/canvas'
+import type { Remote } from 'comlink'
+import { expose, wrap } from 'comlink'
+
+import { Assets } from '../load-assets.js'
+import { nodeEndpoint, WorkersManagerInstance } from '../workers-manager.js'
+
 /*
  * @author Altpaper <https://github.com/Altpapier>
  * @license MIT <https://github.com/Altpapier/hypixel-discord-guild-bridge/blob/master/LICENSE>
  * @see https://github.com/Altpapier/hypixel-discord-guild-bridge/blob/master/helper/loreRenderer.js
  * @see https://github.com/Altpapier/hypixel-discord-guild-bridge/blob/master/helper/messageToImage.js
  */
-import assert from 'node:assert'
-import process from 'node:process'
-
-import type { createCanvas as createCanvasType } from '@napi-rs/canvas'
-
-let createCanvas: typeof createCanvasType | undefined
-try {
-  const canvas = await import('@napi-rs/canvas')
-  createCanvas = canvas.createCanvas
-
-  canvas.GlobalFonts.register(Assets.minecraftFontDefault, 'Minecraft')
-  canvas.GlobalFonts.register(Assets.minecraftFontBold, 'MinecraftBold')
-  canvas.GlobalFonts.register(Assets.minecraftFontItalic, 'MinecraftItalic')
-  canvas.GlobalFonts.register(Assets.minecraftFontUnicode, 'MinecraftUnicode')
-} catch {
-  // do nothing
-}
-
-import { Assets } from '../load-assets.js'
-
-class MinecraftRenderer {
+class MinecraftRenderer implements IMinecraftRenderer {
   private static readonly RgbaColor: Record<string, string> = {
     /* eslint-disable @typescript-eslint/naming-convention */
     0: 'rgba(0,0,0,1)',
@@ -49,25 +40,34 @@ class MinecraftRenderer {
   private static readonly WidthMargin = 20
   private readonly sizeMultiplier = 0.87
 
-  public renderSupported(): boolean {
-    if (createCanvas === undefined) return false
+  private constructor(private readonly createCanvas: typeof createCanvasType) {}
 
+  public static async newInstance(): Promise<MinecraftRenderer> {
     // BUG: image renderer (PANGO library compiled in C) has trouble recognizing fonts on Windows platforms.
     // running in on Windows will spit out errors on process level outside Node.js control
-    if (process.platform === 'win32') return false
+    if (process.platform === 'win32') {
+      throw new PlatformNotSupported(`Platform ${process.platform} is not supported`)
+    }
 
-    // Although it is true for now, might consider checking for cpu arch if problems encountered
-    // since ARM arch sometimes doesn't compile the source code properly
-    return true
+    const canvas = await import('@napi-rs/canvas')
+    const createCanvas = canvas.createCanvas
+
+    canvas.GlobalFonts.register(Assets.minecraftFontDefault, 'Minecraft')
+    canvas.GlobalFonts.register(Assets.minecraftFontBold, 'MinecraftBold')
+    canvas.GlobalFonts.register(Assets.minecraftFontItalic, 'MinecraftItalic')
+    canvas.GlobalFonts.register(Assets.minecraftFontUnicode, 'MinecraftUnicode')
+
+    return new MinecraftRenderer(createCanvas)
+  }
+
+  public assertRenderSupported() {
+    // empty
   }
 
   public renderLore(itemName: string | undefined, lore: string[]): Buffer {
-    assert.ok(createCanvas)
-    assert.strictEqual(this.renderSupported(), true, 'can not render minecraft images right now')
-
     if (itemName) lore.unshift(itemName)
     const measurements = this.getLoreCanvasWidthAndHeight(lore)
-    const canvas = createCanvas(measurements.width, measurements.height)
+    const canvas = this.createCanvas(measurements.width, measurements.height)
     const context = canvas.getContext('2d')
     // BACKGROUND
     context.fillStyle = '#100110'
@@ -102,11 +102,8 @@ class MinecraftRenderer {
   }
 
   public generateMessageImage(message: string): Buffer {
-    assert.ok(createCanvas)
-    assert.strictEqual(this.renderSupported(), true, 'can not render minecraft images right now')
-
     const canvasHeight = this.getMessageHeight(message)
-    const canvas = createCanvas(1000, canvasHeight)
+    const canvas = this.createCanvas(1000, canvasHeight)
     const context = canvas.getContext('2d')
     const splitMessageSpace = message.split(' ')
     for (let index = 0; index < splitMessageSpace.length; index++) {
@@ -141,9 +138,7 @@ class MinecraftRenderer {
   }
 
   private getLoreCanvasWidthAndHeight(lore: string[]): { width: number; height: number } {
-    assert.ok(createCanvas)
-
-    const canvas = createCanvas(1, 1)
+    const canvas = this.createCanvas(1, 1)
     const context = canvas.getContext('2d')
     context.font = '24px Minecraft'
 
@@ -159,9 +154,7 @@ class MinecraftRenderer {
   }
 
   private getMessageHeight(message: string): number {
-    assert.ok(createCanvas)
-
-    const canvas = createCanvas(1, 1)
+    const canvas = this.createCanvas(1, 1)
     const context = canvas.getContext('2d')
     const splitMessageSpace = message.split(' ')
     for (let index = 0; index < splitMessageSpace.length; index++) {
@@ -189,4 +182,56 @@ class MinecraftRenderer {
   }
 }
 
-export default new MinecraftRenderer()
+export class PlatformNotSupported extends Error {}
+
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+export type IMinecraftRenderer = {
+  assertRenderSupported: () => void
+  renderLore: (itemName: string | undefined, lore: string[]) => Buffer
+  generateMessageImage: (message: string) => Buffer
+}
+
+const MinecraftRendererCodename = 'minecraft-renderer'
+WorkersManagerInstance.register(MinecraftRendererCodename)
+
+if (!NodeThreads.isMainThread && (NodeThreads as { workerData: unknown }).workerData === MinecraftRendererCodename) {
+  const port = NodeThreads.parentPort
+  assert.ok(port != undefined)
+
+  let instance: IMinecraftRenderer
+  try {
+    instance = await newNativeRenderer()
+  } catch (error: unknown) {
+    instance = {
+      generateMessageImage: () => {
+        throw error
+      },
+
+      assertRenderSupported: () => {
+        throw error
+      },
+      renderLore: () => {
+        throw error
+      }
+    }
+  }
+
+  expose(instance, port)
+}
+
+export async function newThreadedRenderer(): Promise<Remote<IMinecraftRenderer>> {
+  const worker = WorkersManagerInstance.createUnrefWorker(import.meta.filename, MinecraftRendererCodename)
+  const server = wrap<IMinecraftRenderer>(nodeEndpoint(worker))
+
+  try {
+    await server.assertRenderSupported()
+    return server
+  } catch (error: unknown) {
+    await worker.terminate()
+    throw error
+  }
+}
+
+export function newNativeRenderer(): Promise<IMinecraftRenderer> | IMinecraftRenderer {
+  return MinecraftRenderer.newInstance()
+}

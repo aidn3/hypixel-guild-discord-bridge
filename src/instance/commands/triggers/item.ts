@@ -2,7 +2,6 @@ import type { Content } from '../../../common/application-event.js'
 import { ContentType } from '../../../common/application-event.js'
 import type { ChatCommandContext } from '../../../common/commands.js'
 import { ChatCommandGroup, ChatCommandHandler } from '../../../common/commands.js'
-import MinecraftRenderer from '../../../utility/minecraft-renderer.js'
 import {
   getSelectedSkyblockProfile,
   getUuidIfExists,
@@ -27,7 +26,8 @@ export default class Item extends ChatCommandHandler {
     const givenBar = context.args[0] ?? '1'
     const givenUsername = context.args[1] ?? context.username
 
-    if (!MinecraftRenderer.renderSupported()) {
+    const renderer = context.app.minecraftRenderer
+    if (renderer === undefined) {
       return context.app.i18n.t(($) => $['commands.error.minecraft-render-not-supported-on-host'])
     }
 
@@ -62,7 +62,7 @@ export default class Item extends ChatCommandHandler {
       })
     }
 
-    const image = MinecraftRenderer.renderLore(slot.tag.display.Name, slot.tag.display.Lore)
+    const image = await renderer.renderLore(slot.tag.display.Name, slot.tag.display.Lore)
     const itemName = slot.tag.display.Name.replaceAll(/§./g, '')
 
     return {
