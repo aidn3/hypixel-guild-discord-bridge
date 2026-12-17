@@ -9,31 +9,34 @@ import copy from 'rollup-plugin-copy'
 import PackageJSON from './package.json' with { type: 'json' }
 import { Assets } from './src/load-assets.ts'
 
+const fileName = 'main.mjs'
+
 export default {
   input: './index.ts',
   output: {
-    file: './build/bundle.mjs',
+    file: `./build/bundle/${fileName}`,
     format: 'esm',
     banner: generateHeader()
   },
-  external: [/^node:\w+/gi, ...Object.keys(PackageJSON.dependencies), ...Object.keys(PackageJSON.devDependencies)],
+  external: [/^node:\w+$/gi, ...Object.keys(PackageJSON.dependencies)],
   plugins: [
     json(),
     nodeResolve(),
     typescript({ tsconfig: './tsconfig.json', sourceMap: false }),
     copy({
       targets: [
-        { src: 'LICENSE', dest: 'build/' },
-        { src: 'package*', dest: 'build/' },
-        { src: '*.md', dest: 'build/' },
-        { src: 'docs', dest: 'build/' }
+        { src: 'LICENSE', dest: 'build/bundle/' },
+        { src: 'package*', dest: 'build/bundle/' },
+        { src: '*.md', dest: 'build/bundle/' },
+        { src: 'docs', dest: 'build/bundle/' }
       ]
     }),
     replace({
       preventAssignment: true,
       values: {
         // eslint-disable-next-line @typescript-eslint/naming-convention
-        'BundledAssets.blob': JSON.stringify(generateAssets())
+        'BundledAssets.blob': JSON.stringify(generateAssets()),
+        SeaExecutionPath: `'./${fileName}'`
       }
     })
   ]

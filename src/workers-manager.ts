@@ -1,14 +1,19 @@
 import assert from 'node:assert'
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { rm, stat } from 'node:fs/promises'
 import * as os from 'node:os'
 import path from 'node:path'
 import { isSea } from 'node:sea'
-import { Worker } from 'node:worker_threads'
+import { isMainThread, Worker } from 'node:worker_threads'
 
 import type { Endpoint, Remote } from 'comlink'
 // @ts-expect-error the compiled file exists but not exists in default path
 import warpNodeEndpoint from 'comlink/dist/esm/node-adapter.mjs'
 import type Logger4js from 'log4js'
+
+import PackageJson from '../package.json' with { type: 'json' }
+
+import { showBig } from './process-utilities.js'
+import { copyDirectory } from './utility/files.js'
 
 class WorkersManager {
   private readonly codenames = new Set<string>()
@@ -42,18 +47,49 @@ async function getExecutionPath(): Promise<string | undefined> {
   // controlled by rollup.config.js
   const SeaExecutionPath: string | undefined = undefined
   const alternativePath = SeaExecutionPath
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  assert.ok(alternativePath !== undefined)
 
-  const internalPath = path.join(import.meta.dirname, alternativePath)
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    assert.ok(alternativePath !== undefined)
 
-  const temporaryOsPath = path.join(os.tmpdir(), 'workers')
-  const temporaryDirectory = await mkdtemp(temporaryOsPath)
-  const externalPath = path.resolve(path.join(temporaryDirectory, alternativePath))
-  const file = await readFile(internalPath)
-  await writeFile(externalPath, file)
+    const temporaryDirectory = path.join(os.tmpdir(), `${PackageJson.name}-workers`)
+    const executionPath = path.join(temporaryDirectory, alternativePath)
 
-  return externalPath
+    if (!isMainThread) {
+      const fileStats = await stat(executionPath)
+      assert.ok(fileStats.isFile(), JSON.stringify(fileStats))
+      return executionPath
+    }
+
+    await rm(temporaryDirectory, { recursive: true, force: true })
+
+    const internalPath = path.join(import.meta.dirname)
+    await copyDirectory(internalPath, temporaryDirectory)
+
+    const executionStats = await stat(executionPath)
+    assert.ok(executionStats.isFile())
+
+    return executionPath
+  } catch (error: unknown) {
+    // eslint-disable-next-line no-restricted-syntax
+    console.error(error)
+    showBig(
+      [
+        'Failed Extracting Executable',
+        'This is a fatal error that has not been accounted for.',
+        'Possible reasons:',
+        '- Operating system or the hardware not supported',
+        '- Executable is corrupted',
+        '- Executable was not packed correctly',
+        '- Unique settings in the system is preventing the executable from extracting itself',
+        'Contact the developers with the error above this message for more help.'
+      ],
+      (message) => {
+        // eslint-disable-next-line no-restricted-syntax
+        console.log(message)
+      }
+    )
+  }
 }
 
 export const WorkersManagerInstance = new WorkersManager(await getExecutionPath())

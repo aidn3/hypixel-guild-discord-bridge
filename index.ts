@@ -1,10 +1,7 @@
 import fs from 'node:fs'
-import { createRequire } from 'node:module'
 import path from 'node:path'
 import process from 'node:process'
 import { isMainThread } from 'node:worker_threads'
-
-createRequire(import.meta.filename)
 
 import DefaultAxios from 'axios'
 import type { i18n } from 'i18next'
@@ -12,6 +9,7 @@ import type { Logger } from 'log4js'
 import Logger4js from 'log4js'
 
 import PackageJson from './package.json' with { type: 'json' }
+import { createEmptyApplication, startApplication } from './src/application-utilities.js'
 import type Application from './src/application.js'
 import type { MinecraftRendererType } from './src/application.js'
 import { loadI18 } from './src/i18next.js'
@@ -19,11 +17,9 @@ import type { ApplicationOptionsTypes } from './src/load-options.js'
 import { ApplicationOptions } from './src/load-options.js'
 import {
   assertValidVersion,
-  createEmptyApplication,
   hookProcessSignals,
   loadLoggerConfigurations,
   parseAndValidateProcessArguments,
-  startApplication,
   startSetupAndReturnAfter
 } from './src/process-utilities.js'
 import Duration from './src/utility/duration.js'
