@@ -141,7 +141,7 @@ export class AutoGuildSync extends SubInstance<MinecraftGuildsManager> {
       instance ??= await findInstanceByGuild(this.application, savedGuild)
       if (instance === undefined) {
         this.logger.warn(
-          'Can not proceed with updating this guild members since no active Minecraft instance is avilable to execute any commands'
+          'Can not proceed with updating this guild members since no active Minecraft instance is available to execute any commands'
         )
         break
       }
