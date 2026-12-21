@@ -119,7 +119,7 @@ export class SqliteManager {
           `migration process failed to reach the target version somehow?? current=${currentVersion},target=${this.migrators.length}`
         )
 
-        integrityCheck('full')
+        if (changed) integrityCheck('full')
         if (changed && !newlyCreated) {
           const backupPath = this.application.getBackupPath(sqliteName)
           if (backupPath !== undefined) {
