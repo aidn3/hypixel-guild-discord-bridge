@@ -180,6 +180,10 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance> {
       return
     }
 
+    const needGuild = !config.guildAllEnabled || !config.guildChatEnabled || !config.guildNotificationsEnabled
+    const guild = needGuild
+      ? await this.clientInstance.guildManager.list(Duration.minutes(5)).catch(() => undefined)
+      : undefined
     const needLock = !config.selectedEnglish || !config.playerOnlineStatusEnabled
     const lock = needLock ? await this.clientInstance.acquireLimbo() : undefined
     try {
@@ -192,9 +196,11 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance> {
       if (!config.playerOnlineStatusEnabled) await this.queueSend('/status online')
       if (!config.selectedEnglish) await this.queueSend('/language english')
 
-      if (!config.guildAllEnabled) await this.queueSend('/guild onlinemode')
-      if (!config.guildChatEnabled) await this.queueSend('/guild toggle')
-      if (!config.guildNotificationsEnabled) await this.queueSend('/guild notifications')
+      if (needGuild && guild !== undefined) {
+        if (!config.guildAllEnabled) await this.queueSend('/guild onlinemode')
+        if (!config.guildChatEnabled) await this.queueSend('/guild toggle')
+        if (!config.guildNotificationsEnabled) await this.queueSend('/guild notifications')
+      }
     } finally {
       if (lock !== undefined) {
         // Wait for the server to receive and process commands before releasing lock
