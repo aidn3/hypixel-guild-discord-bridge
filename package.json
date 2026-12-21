@@ -113,5 +113,10 @@
     "type-coverage": "^2.29.7",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.28.0"
+  },
+  "allowScripts": {
+    "bufferutil": false,
+    "esbuild": false,
+    "unrs-resolver": false
   }
 }
