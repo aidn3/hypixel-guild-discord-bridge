@@ -239,10 +239,10 @@ export class Core extends Instance {
 
   public awaitReady(): void {
     this.sqliteManager.clean()
-    this.sqliteManager.optimize()
+    // this.sqliteManager.optimize()
 
     this.hypixelManager.clean()
-    this.hypixelManager.optimize()
+    // this.hypixelManager.optimize()
   }
 
   /**
