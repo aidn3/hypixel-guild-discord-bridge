@@ -9,7 +9,7 @@ process.exit(0)
 function generateOptions(): void {
   let result = ''
   result += fs.readFileSync('scripts/RUN-OPTIONS-HEADER.md', 'utf8').trim()
-  result += `\n\n\`\`\`\n${ApplicationOptions.generateHelp()}\n\`\`\``
+  result += `\n\n\`\`\`\n${ApplicationOptions.generateHelp()}\n\`\`\`\n`
 
   fs.writeFileSync('docs/RUN-OPTIONS.md', result)
 }
