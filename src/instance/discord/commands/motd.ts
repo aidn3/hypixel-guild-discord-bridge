@@ -3,7 +3,6 @@ import { AttachmentBuilder, SlashCommandBuilder } from 'discord.js'
 import { Permission } from '../../../common/application-event.js'
 import type { DiscordBridgeCommandHandler } from '../../../common/commands.js'
 import { CommandOrigin, OptionMinecraftInstance } from '../../../common/commands.js'
-import MinecraftRenderer from '../../../utility/minecraft-renderer.js'
 // eslint-disable-next-line import/no-restricted-paths
 import { GuildManagerError } from '../../minecraft/guild-manager.js'
 
@@ -34,7 +33,8 @@ export default {
         motd.lines.footer.raw
       ]
 
-      const image = MinecraftRenderer.renderSupported() ? MinecraftRenderer.renderLore(undefined, raw) : undefined
+      const renderer = context.application.minecraftRenderer
+      const image = renderer === undefined ? undefined : await renderer.renderLore(undefined, raw)
       await context.interaction.editReply({
         content: lines.map((line) => `> ${line}`).join('\n'),
         files: image === undefined ? undefined : [new AttachmentBuilder(image).setName('motd.png')],

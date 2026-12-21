@@ -313,12 +313,12 @@ export type RiftTrophyType =
 
 export interface SlayerProfile {
   slayer_bosses: {
-    zombie: Slayer
-    spider: Slayer
-    wolf: Slayer
-    enderman: Slayer
-    blaze: Slayer
-    vampire: Slayer
+    zombie?: Slayer
+    spider?: Slayer
+    wolf?: Slayer
+    enderman?: Slayer
+    blaze?: Slayer
+    vampire?: Slayer
   }
 }
 

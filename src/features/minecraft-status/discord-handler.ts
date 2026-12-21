@@ -32,7 +32,7 @@ import type { MinecraftStatus, MinecraftStatusEntry } from './minecraft-status.j
 import type { StatusDatabase } from './status-database.js'
 import { StatusHistoryEntryType } from './status-database.js'
 
-export class DiscordHandler extends SubInstance<MinecraftStatus, void> {
+export class DiscordHandler extends SubInstance<MinecraftStatus> {
   private static readonly PermissionToView = Permission.Helper
   private static readonly EntriesPerPage = 5
   private static readonly DetailsButtonId = 'show-instance-details'

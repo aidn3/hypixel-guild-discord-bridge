@@ -5,7 +5,7 @@
   "type": "module",
   "main": "index.ts",
   "engines": {
-    "node": ">=22.16",
+    "node": ">=26.12",
     "npm": ">=10.0.0",
     "pnpm": "forbidden, use npm instead",
     "yarn": "forbidden, use npm instead",
@@ -15,14 +15,15 @@
     "start": "node --import tsx/esm index.ts",
     "setup": "node --import tsx/esm setup.ts",
     "generate-code": "npx ts-interface-builder src/application-config.ts",
-    "generate-docs": "node --import tsx/esm scripts/generate-documentation.ts && node --import tsx/esm scripts/generate-faq.ts",
+    "generate-docs": "node --import tsx/esm scripts/generate-documentation.ts && node --import tsx/esm scripts/generate-faq.ts && node --import tsx/esm scripts/generate-options.ts",
+    "generate-licenses": "npx generate-license-file --input package.json --output third-party-licenses.txt --overwrite",
     "lint:fix": "npx eslint . --fix && npx prettier . \"!**/*.ts\" --write",
     "lint:coverage": "npx type-coverage --detail true --update true",
     "test:compile": "npx tsc --noEmit",
-    "test:run": "node --import tsx/esm index.ts test-run",
-    "bundle:build": "npx rollup --config rollup.config.js",
-    "bundle:test-run": "node -C ./build ./build/bundle.js test-run",
-    "validate": "npm install && npm run generate-code && npm run generate-docs && npm run lint:fix && npm run test:compile && npm run lint:coverage && npm run test:run && npm run bundle:build && npm run bundle:test-run"
+    "test:run": "node --import tsx/esm index.ts --test",
+    "bundle:build": "./scripts/build.sh",
+    "bundle:test": "chmod +x ./build/hypixel-guild-discord-bridge && ./build/hypixel-guild-discord-bridge --test",
+    "validate": "npm install && npm run generate-code && npm run generate-docs && npm run generate-licenses && npm run lint:fix && npm run test:compile && npm run lint:coverage && npm run test:run && npm run bundle:build && npm run bundle:test"
   },
   "license": "MIT",
   "repository": {
@@ -40,26 +41,24 @@
     "atLeast": 100
   },
   "overrides": {
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "glob": "^14.0.3"
   },
   "dependencies": {
     "@hkh12/node-calc": "^4.2.1",
     "@isaacs/ttlcache": "^2.1.4",
     "@kolapsis/shm-sdk": "^1.1.0",
+    "@napi-rs/canvas": "^1.0.11",
     "async-cache-dedupe": "^3.4.0",
     "axios": "^1.20.0",
     "bad-words": "3.0.4",
-    "better-sqlite3": "^13.0.3",
     "bufferutil": "^4.0.1",
-    "canvas": "^3.1.0",
+    "comlink": "^4.4.2",
     "compare-versions": "^6.1.1",
-    "deepcopy": "^2.1.0",
-    "defaults": "^3.0.0",
     "discord.js": "^14.27.0",
     "emittery": "^1.2.0",
     "emoji-name-map": "^2.0.1",
     "esrever": "^0.2.0",
-    "fast-deep-equal": "^3.1.3",
     "fast-xml-parser": "^5.12.0",
     "i18next": "^26.3.6",
     "is-localhost-ip": "^3.0.1",
@@ -68,7 +67,9 @@
     "minecraft-data": "^3.109.1",
     "minecraft-protocol": "^1.66.1",
     "node-cache": "^5.1.2",
+    "optionator": "^0.9.4",
     "prismarine-chat": "^1.13.0",
+    "prismarine-nbt": "^2.8.0",
     "prismarine-registry": "^1.12.0",
     "prom-client": "^15.1.3",
     "promise-queue": "^2.2.5",
@@ -84,8 +85,8 @@
     "@eslint/js": "^9.31.0",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
+    "@rollup/plugin-replace": "^6.0.3",
     "@rollup/plugin-typescript": "^12.3.0",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/esrever": "^0.2.3",
     "@types/promise-queue": "^2.2.3",
     "@types/punycode": "^2.1.4",
@@ -101,15 +102,19 @@
     "eslint-plugin-json": "^5.0.0",
     "eslint-plugin-prettier": "^5.1.3",
     "eslint-plugin-unicorn": "^65.0.1",
-    "globals": "^17.2.0",
+    "generate-license-file": "^4.2.5",
     "markdown-table": "^3.0.4",
     "prettier": "^3.3.3",
-    "prismarine-nbt": "^2.7.0",
     "rollup": "^4.62.4",
     "rollup-plugin-copy": "^3.5.0",
     "ts-interface-builder": "^0.3.3",
     "type-coverage": "^2.29.7",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.28.0"
+  },
+  "allowScripts": {
+    "bufferutil": false,
+    "esbuild": false,
+    "unrs-resolver": false
   }
 }

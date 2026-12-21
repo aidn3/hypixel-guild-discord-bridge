@@ -1,7 +1,7 @@
 import assert from 'node:assert'
 
+import type Emittery from 'emittery'
 import type { Logger } from 'log4js'
-import type { Client } from 'minecraft-protocol'
 import PromiseQueue from 'promise-queue'
 
 import type Application from '../../../application.js'
@@ -14,10 +14,10 @@ import type { GameToggleConfig } from '../../../core/minecraft/minecraft-account
 import Duration from '../../../utility/duration.js'
 import { setIntervalAsync, setTimeoutAsync } from '../../../utility/scheduling.js'
 import { sleep } from '../../../utility/shared-utility.js'
-import type ClientSession from '../client-session.js'
 import type MinecraftInstance from '../minecraft-instance.js'
+import type { MinecraftEvents } from '../minecraft-thread.js'
 
-export default class GameTogglesHandler extends SubInstance<MinecraftInstance, ClientSession> {
+export default class GameTogglesHandler extends SubInstance<MinecraftInstance> {
   /*
    Wait for client to be afk in the world before allowing the routine
    */
@@ -44,15 +44,25 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance, C
     eventHelper: EventHelper<MinecraftInstance>,
     logger: Logger,
     errorHandler: UnexpectedErrorHandler,
-    abortSignal: AbortSignal
+    abortSignal: AbortSignal,
+    clientEvents: Emittery<FromFunctions<MinecraftEvents>>
   ) {
     super(application, clientInstance, eventHelper, logger, errorHandler, abortSignal)
+
+    clientEvents.on(
+      'onLoginOrRespawn',
+      () => {
+        void this.setPrepared().catch(this.errorHandler.promiseCatch('set game-toggle status to prepared'))
+        this.resetReady()
+      },
+      { signal: this.abortSignal }
+    )
 
     setIntervalAsync(
       async () => {
         if (!this.ready) return
 
-        const uuid = this.clientInstance.uuid()
+        const uuid = await this.clientInstance.uuid()
         if (uuid === undefined) return
 
         const config = this.getConfig(uuid)
@@ -70,10 +80,10 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance, C
 
     this.application.on(
       'chat',
-      (event) => {
+      async (event) => {
         if (event.instance !== this.clientInstance) return
 
-        const uuid = this.clientInstance.uuid()
+        const uuid = await this.clientInstance.uuid().catch(() => undefined)
         assert.ok(uuid !== undefined)
         const config = this.getConfig(uuid)
 
@@ -87,10 +97,10 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance, C
 
     this.application.on(
       'minecraftChat',
-      (event: MinecraftRawChatEvent) => {
+      async (event: MinecraftRawChatEvent) => {
         if (event.message.length === 0 || event.instance !== this.clientInstance) return
 
-        const uuid = this.clientInstance.uuid()
+        const uuid = await this.clientInstance.uuid().catch(() => undefined)
         if (uuid === undefined) {
           this.logger.warn("minecraftChat event was received while the handler isn't ready yet. Ignoring this event.")
           return
@@ -170,6 +180,10 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance, C
       return
     }
 
+    const needGuild = !config.guildAllEnabled || !config.guildChatEnabled || !config.guildNotificationsEnabled
+    const guild = needGuild
+      ? await this.clientInstance.guildManager.list(Duration.minutes(5)).catch(() => undefined)
+      : undefined
     const needLock = !config.selectedEnglish || !config.playerOnlineStatusEnabled
     const lock = needLock ? await this.clientInstance.acquireLimbo() : undefined
     try {
@@ -182,9 +196,11 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance, C
       if (!config.playerOnlineStatusEnabled) await this.queueSend('/status online')
       if (!config.selectedEnglish) await this.queueSend('/language english')
 
-      if (!config.guildAllEnabled) await this.queueSend('/guild onlinemode')
-      if (!config.guildChatEnabled) await this.queueSend('/guild toggle')
-      if (!config.guildNotificationsEnabled) await this.queueSend('/guild notifications')
+      if (needGuild && guild !== undefined) {
+        if (!config.guildAllEnabled) await this.queueSend('/guild onlinemode')
+        if (!config.guildChatEnabled) await this.queueSend('/guild toggle')
+        if (!config.guildNotificationsEnabled) await this.queueSend('/guild notifications')
+      }
     } finally {
       if (lock !== undefined) {
         // Wait for the server to receive and process commands before releasing lock
@@ -205,30 +221,12 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance, C
       })
   }
 
-  override registerEvents(clientSession: ClientSession): void {
-    assert.ok(!this.abortSignal.aborted)
-    this.initializeReadySignal(clientSession.client)
-  }
-
-  private initializeReadySignal(client: Client): void {
-    // first spawn packet
-    client.on('login', () => {
-      void this.setPrepared().catch(this.errorHandler.promiseCatch('set game-toggle status to prepared'))
-      this.resetReady()
-    })
-    // change world packet
-    client.on('respawn', () => {
-      void this.setPrepared().catch(this.errorHandler.promiseCatch('set game-toggle status to prepared'))
-      this.resetReady()
-    })
-  }
-
   private resetReady(): void {
     this.ready = false
 
     this.readyRefresh ??= setTimeoutAsync(
       async () => {
-        const uuid = this.clientInstance.uuid()
+        const uuid = await this.clientInstance.uuid().catch(() => undefined)
         assert.ok(uuid !== undefined)
         const config = this.application.core.minecraftAccounts.get(uuid)
 
@@ -250,8 +248,8 @@ export default class GameTogglesHandler extends SubInstance<MinecraftInstance, C
   }
 
   private async setPrepared(): Promise<void> {
-    const newUuid = this.clientInstance.uuid()
-    const username = this.clientInstance.username()
+    const newUuid = await this.clientInstance.uuid()
+    const username = await this.clientInstance.username()
     assert.ok(newUuid !== undefined)
     assert.ok(username !== undefined)
 

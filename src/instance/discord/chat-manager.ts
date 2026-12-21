@@ -15,7 +15,7 @@ import { BannedReaction, FilteredReaction, MutedReaction, UnverifiedReaction } f
 import type MessageAssociation from './common/message-association.js'
 import type DiscordInstance from './discord-instance.js'
 
-export default class ChatManager extends SubInstance<DiscordInstance, Client> {
+export default class ChatManager extends SubInstance<DiscordInstance> {
   private static readonly WarnPunishEvery = 10 * 60 * 1000
   private static readonly WarnVerificationEvery = 10 * 60 * 1000
   private readonly lastVerificationWarn = new Map<string, number>()
@@ -30,13 +30,12 @@ export default class ChatManager extends SubInstance<DiscordInstance, Client> {
     eventHelper: EventHelper<DiscordInstance>,
     logger: Logger,
     errorHandler: UnexpectedErrorHandler,
-    abortSignal: AbortSignal
+    abortSignal: AbortSignal,
+    client: Client
   ) {
     super(application, clientInstance, eventHelper, logger, errorHandler, abortSignal)
     this.messageAssociation = messageAssociation
-  }
 
-  override registerEvents(client: Client): void {
     client.on('messageCreate', (message) => {
       void this.onMessage(message).catch(
         this.errorHandler.promiseCatch('handling incoming discord messageCreate event')

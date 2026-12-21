@@ -1,8 +1,5 @@
-import assert from 'node:assert'
-
+import type Emittery from 'emittery'
 import type { Logger } from 'log4js'
-import GetMinecraftData from 'minecraft-data'
-import type { ChatMessage } from 'prismarine-chat'
 import PromiseQueue from 'promise-queue'
 
 import type Application from '../../application.js'
@@ -41,13 +38,13 @@ import RequireGuildChat from './chat/require-guild.js'
 import ThrottleDisabledChat from './chat/throttle-disabled.js'
 import ThrottleEnabledChat from './chat/throttle-enabled.js'
 import UnmuteChat from './chat/unmute.js'
-import type ClientSession from './client-session.js'
 import type { MinecraftChatMessage } from './common/chat-interface.js'
 import type MessageAssociation from './common/message-association.js'
 import { stufDecode } from './common/stuf.js'
 import type MinecraftInstance from './minecraft-instance.js'
+import type { MinecraftEvents } from './minecraft-thread.js'
 
-export default class ChatManager extends SubInstance<MinecraftInstance, ClientSession> {
+export default class ChatManager extends SubInstance<MinecraftInstance> {
   /*
    * It is well known race condition may happen
    * letting some messages arrive earlier than others if they take longer to process.
@@ -60,7 +57,6 @@ export default class ChatManager extends SubInstance<MinecraftInstance, ClientSe
    */
   private readonly singleton = new PromiseQueue(/* 1 */)
   private readonly chatModules: MinecraftChatMessage[]
-  private readonly minecraftData
 
   constructor(
     application: Application,
@@ -69,11 +65,16 @@ export default class ChatManager extends SubInstance<MinecraftInstance, ClientSe
     logger: Logger,
     errorHandler: UnexpectedErrorHandler,
     abortSignal: AbortSignal,
-    private readonly messageAssociation: MessageAssociation
+    private readonly messageAssociation: MessageAssociation,
+    clientEvents: Emittery<FromFunctions<MinecraftEvents>>
   ) {
     super(application, clientInstance, eventHelper, logger, errorHandler, abortSignal)
 
-    this.minecraftData = GetMinecraftData(clientInstance.defaultBotConfig.version)
+    clientEvents.on('onChat', async (chat) => {
+      await this.onMessage(chat.clean, chat.formatted, chat.jsonMessage).catch(
+        this.errorHandler.promiseCatch('processing chat module')
+      )
+    })
 
     this.chatModules = [
       AdvertiseChat,
@@ -108,102 +109,6 @@ export default class ChatManager extends SubInstance<MinecraftInstance, ClientSe
       ThrottleEnabledChat,
       UnmuteChat
     ]
-  }
-
-  override registerEvents(clientSession: ClientSession): void {
-    clientSession.client.on('systemChat', (data) => {
-      const chatMessage = clientSession.prismChat.fromNotch(data.formattedMessage)
-      void this.singleton
-        .add(() =>
-          this.onMessage(chatMessage.toString(), chatMessage.toMotd(), this.normalizeJsonMessage(chatMessage.json))
-        )
-        .catch(this.errorHandler.promiseCatch('processing minecraft raw chat'))
-    })
-
-    clientSession.client.on('playerChat', (data: object) => {
-      void this.singleton
-        .add(() => this.onFormattedMessage(clientSession, data))
-        .catch(this.errorHandler.promiseCatch('processing minecraft raw chat'))
-    })
-  }
-
-  private async onFormattedMessage(clientSession: ClientSession, data: object): Promise<void> {
-    const message = (data as { formattedMessage?: string }).formattedMessage
-    let resultMessage: ChatMessage & Partial<{ unsigned: ChatMessage }>
-    let jsonMessage: unknown
-
-    if (this.minecraftData.supportFeature('clientsideChatFormatting')) {
-      const verifiedPacket = data as {
-        senderName?: string
-        targetName?: string
-        plainMessage: string
-        unsignedContent?: string
-        type: number
-      }
-      const rawContent = message ?? verifiedPacket.unsignedContent
-      const parameters: { content: object; sender?: object; target?: object } = {
-        content: rawContent ? (JSON.parse(rawContent) as object) : { text: verifiedPacket.plainMessage }
-      }
-      jsonMessage = this.normalizeJsonMessage(parameters.content)
-
-      if (verifiedPacket.senderName) {
-        Object.assign(parameters, { sender: JSON.parse(verifiedPacket.senderName) as object })
-      }
-      if (verifiedPacket.targetName) {
-        Object.assign(parameters, { target: JSON.parse(verifiedPacket.targetName) as object })
-      }
-      resultMessage = clientSession.prismChat.fromNetwork(verifiedPacket.type, parameters)
-
-      if (verifiedPacket.unsignedContent) {
-        resultMessage.unsigned = clientSession.prismChat.fromNetwork(verifiedPacket.type, {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-          sender: parameters.sender!,
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-          target: parameters.target!,
-          content: JSON.parse(verifiedPacket.unsignedContent) as object
-        })
-      }
-    } else {
-      assert.ok(message) // old packet means message exists
-      resultMessage = clientSession.prismChat.fromNotch(message)
-      jsonMessage = this.normalizeJsonMessage(resultMessage.json)
-    }
-
-    await this.onMessage(resultMessage.toString(), resultMessage.toMotd(), jsonMessage)
-  }
-
-  private normalizeJsonMessage(jsonMessage: unknown): unknown {
-    if (Array.isArray(jsonMessage)) {
-      return jsonMessage.map((entry: unknown) => this.normalizeJsonMessage(entry))
-    }
-
-    if (typeof jsonMessage !== 'object' || jsonMessage == undefined) {
-      return jsonMessage
-    }
-
-    const normalized = Object.fromEntries(
-      Object.entries(jsonMessage as Record<string, unknown>).map(
-        ([key, value]: [string, unknown]): [string, unknown] => [key, this.normalizeJsonMessage(value)]
-      )
-    ) as Record<string, unknown>
-
-    const clickEvent = normalized.click_event as
-      { action?: unknown; command?: unknown; value?: { command?: { value?: unknown } } } | undefined
-    const clickCommand =
-      typeof clickEvent?.command === 'string'
-        ? clickEvent.command
-        : typeof clickEvent?.value?.command?.value === 'string'
-          ? clickEvent.value.command.value
-          : undefined
-
-    if (clickCommand && normalized.clickEvent == undefined) {
-      normalized.clickEvent = {
-        action: typeof clickEvent?.action === 'string' ? clickEvent.action : 'run_command',
-        value: clickCommand
-      }
-    }
-
-    return normalized
   }
 
   private async onMessage(message: string, rawMessage: string, jsonMessage: unknown): Promise<void> {

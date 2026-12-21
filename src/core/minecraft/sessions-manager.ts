@@ -1,7 +1,6 @@
 import assert from 'node:assert'
 
 import type { Logger } from 'log4js'
-import type { Cache, CacheFactory } from 'prismarine-auth'
 
 import type { SqliteManager } from '../../common/sqlite-manager.js'
 
@@ -10,13 +9,6 @@ export class SessionsManager {
     private readonly sqliteManager: SqliteManager,
     private readonly logger: Logger
   ) {}
-
-  public getSessionsFactory(instanceName: string): CacheFactory {
-    return (options: { username: string; cacheName: string }): Cache => {
-      assert.strictEqual(instanceName, options.username)
-      return new Session(this, this.sqliteManager, this.logger, options.username, options.cacheName)
-    }
-  }
 
   public deleteSession(instanceName: string): number {
     const database = this.sqliteManager.getDatabase()
@@ -65,12 +57,49 @@ export class SessionsManager {
     return transaction()
   }
 
+  public getSession(name: string, cacheName: string): Record<string, unknown> {
+    const database = this.sqliteManager.getDatabase()
+    const transaction = database.transaction(() => {
+      const statement = database.prepare('SELECT value FROM "mojangSessions" WHERE name = ? AND cacheName = ?')
+      const result = statement.pluck(true).get(name, cacheName) as string | undefined
+      return result === undefined ? {} : (JSON.parse(result) as Record<string, unknown>)
+    })
+
+    return transaction()
+  }
+
   public setSession(name: string, cacheName: string, value: Record<string, unknown>): void {
     const database = this.sqliteManager.getDatabase()
-    const statement = database.prepare(
-      'INSERT OR REPLACE INTO "mojangSessions" (name, cacheName, value, createdAt) VALUES (?, ?, ?, ?)'
-    )
-    statement.run(name, cacheName, JSON.stringify(value), Math.floor(Date.now() / 1000))
+    const transaction = database.transaction(() => {
+      const statement = database.prepare(
+        'INSERT OR REPLACE INTO "mojangSessions" (name, cacheName, value, createdAt) VALUES (?, ?, ?, ?)'
+      )
+      statement.run(name, cacheName, JSON.stringify(value), Math.floor(Date.now() / 1000))
+    })
+
+    transaction()
+  }
+
+  public setPartialSession(name: string, cacheName: string, value: Record<string, unknown>): void {
+    const transaction = this.sqliteManager.getDatabase().transaction(() => {
+      const partial = this.getSession(name, cacheName)
+      this.setSession(name, cacheName, { ...partial, ...value })
+    })
+
+    transaction()
+  }
+
+  public resetSession(name: string, cacheName: string): void {
+    const database = this.sqliteManager.getDatabase()
+    const transaction = database.transaction(() => {
+      const statement = database.prepare('DELETE FROM "mojangSessions" WHERE name = ? AND cacheName = ?')
+      const result = statement.run(name, cacheName).changes
+      if (result !== 0) {
+        this.logger.debug(`Deleted sessions for name=${name} and cacheName=${cacheName}`)
+      }
+    })
+
+    transaction()
   }
 
   public setInstanceAutoConnect(instanceName: string, enabled: boolean): void {
@@ -202,57 +231,4 @@ export interface ProxyConfig {
 export enum ProxyProtocol {
   Http = 'http',
   Socks5 = 'socks5'
-}
-
-class Session implements Cache {
-  constructor(
-    private readonly sessionsManager: SessionsManager,
-    private readonly sqliteManager: SqliteManager,
-    private readonly logger: Logger,
-    readonly name: string,
-    readonly cacheName: string
-  ) {}
-
-  async reset(): Promise<void> {
-    await Promise.resolve() // require async/await per interface definition
-
-    const database = this.sqliteManager.getDatabase()
-    const statement = database.prepare('DELETE FROM "mojangSessions" WHERE name = ? AND cacheName = ?')
-    const result = statement.run(this.name, this.cacheName).changes
-    if (result !== 0) {
-      this.logger.debug(`Deleted sessions for name=${this.name} and cacheName=${this.cacheName}`)
-    }
-  }
-
-  async getCached(): Promise<Record<string, unknown>> {
-    await Promise.resolve() // require async/await per interface definition
-    return this.getCacheSync()
-  }
-
-  private getCacheSync(): Record<string, unknown> {
-    const database = this.sqliteManager.getDatabase()
-    const statement = database.prepare('SELECT value FROM "mojangSessions" WHERE name = ? AND cacheName = ?')
-    const result = statement.pluck(true).get(this.name, this.cacheName) as string | undefined
-    return result === undefined ? {} : (JSON.parse(result) as Record<string, unknown>)
-  }
-
-  async setCached(value: Record<string, unknown>): Promise<void> {
-    await Promise.resolve() // require async/await per interface definition
-    this.setCachedSync(value)
-  }
-
-  private setCachedSync(value: Record<string, unknown>): void {
-    this.sessionsManager.setSession(this.name, this.cacheName, value)
-  }
-
-  async setCachedPartial(value: Record<string, unknown>): Promise<void> {
-    await Promise.resolve() // require async/await per interface definition
-
-    const transaction = this.sqliteManager.getDatabase().transaction(() => {
-      const partial = this.getCacheSync()
-      this.setCachedSync({ ...partial, ...value })
-    })
-
-    transaction()
-  }
 }

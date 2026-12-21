@@ -6,7 +6,6 @@ import type {
   BaseMessageOptions,
   ButtonInteraction,
   ChatInputCommandInteraction,
-  Client,
   ModalSubmitInteraction
 } from 'discord.js'
 import {
@@ -48,7 +47,7 @@ import Duration from '../../utility/duration.js'
 import type { Database, MinecraftGuild, WaitlistPanel } from './database.js'
 import type { MinecraftGuildsManager } from './minecraft-guilds-manager.js'
 
-export class DiscordWaitlistInteraction extends SubInstance<MinecraftGuildsManager, Client> {
+export class DiscordWaitlistInteraction extends SubInstance<MinecraftGuildsManager> {
   public static readonly SignupId = 'signup'
   public static readonly ListId = 'list'
 

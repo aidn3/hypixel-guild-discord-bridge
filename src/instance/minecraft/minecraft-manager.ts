@@ -57,12 +57,12 @@ export class MinecraftManager extends Instance {
   public loadInstances(): void {
     const instances = this.application.core.minecraftSessions.getAllInstances()
     for (const instanceConfig of instances) {
-      this.instances.add(new MinecraftInstance(this.application, instanceConfig))
+      this.instances.add(new MinecraftInstance(this.application, instanceConfig.name))
     }
   }
 
   public async initiateAndStart(config: MinecraftInstanceConfig): Promise<MinecraftInstance> {
-    const instance = new MinecraftInstance(this.application, config)
+    const instance = new MinecraftInstance(this.application, config.name)
     this.instances.add(instance)
 
     try {
@@ -94,7 +94,7 @@ export class MinecraftManager extends Instance {
     for (const instance of instances) {
       assert.ok(this.instances.delete(instance))
       this.minecraftBots.delete(instance)
-      instance.destroy('Manual user instance removal')
+      await instance.destroy('Manual user instance removal')
     }
     result.instanceRemoved += instances.length
 
