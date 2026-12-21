@@ -112,8 +112,8 @@ export class ThreadConnection implements MinecraftConnection {
     if (this.initiatedListener) this.initiatedListener()
   }
 
-  onMsaCode(link: string): void {
-    void this.instance
+  async onMsaCode(link: string) {
+    await this.instance
       .broadcastInstanceMessage({
         type: InstanceMessageType.MinecraftAuthenticationCode,
         value: link
@@ -121,30 +121,30 @@ export class ThreadConnection implements MinecraftConnection {
       .catch(this.errorHandler.promiseCatch('broadcasting authentication code'))
   }
 
-  onChat(chat: Parameters<MinecraftEvents['onChat']>[0]): void {
-    void this.clientEvents.emit('onChat', chat).catch(this.errorHandler.promiseCatch('processing chat event'))
+  async onChat(chat: Parameters<MinecraftEvents['onChat']>[0]) {
+    await this.clientEvents.emit('onChat', chat).catch(this.errorHandler.promiseCatch('processing chat event'))
   }
 
-  onLogin(): void {
-    void this.clientEvents.emit('onLogin', undefined).catch(this.errorHandler.promiseCatch('processing login packet'))
+  async onLogin() {
+    await this.clientEvents.emit('onLogin', undefined).catch(this.errorHandler.promiseCatch('processing login packet'))
   }
 
-  onDisconnect(reason: string): void {
-    void this.clientEvents
+  async onDisconnect(reason: string) {
+    await this.clientEvents
       .emit('onDisconnect', reason)
       .catch(this.errorHandler.promiseCatch('processing disconnect packet'))
   }
 
-  onEnd(end: { reason: string; silentQuit: boolean }): void {
-    void this.clientEvents.emit('onEnd', end).catch(this.errorHandler.promiseCatch('processing end packet'))
+  async onEnd(end: { reason: string; silentQuit: boolean }) {
+    await this.clientEvents.emit('onEnd', end).catch(this.errorHandler.promiseCatch('processing end packet'))
   }
 
-  onError(error: Error): void {
-    void this.clientEvents.emit('onError', error).catch(this.errorHandler.promiseCatch('processing error packet'))
+  async onError(error: Error) {
+    await this.clientEvents.emit('onError', error).catch(this.errorHandler.promiseCatch('processing error packet'))
   }
 
-  onLoginOrRespawn(): void {
-    void this.clientEvents
+  async onLoginOrRespawn() {
+    await this.clientEvents
       .emit('onLoginOrRespawn', undefined)
       .catch(this.errorHandler.promiseCatch('broadcasting respawn packet'))
   }

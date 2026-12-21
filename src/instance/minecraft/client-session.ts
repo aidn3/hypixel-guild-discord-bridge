@@ -22,6 +22,7 @@ export default class ClientSession {
     version: '26.1'
   }
 
+  tasks = new PromiseTracker()
   readonly client: Client
   private readonly registry
   private readonly prismChat
@@ -246,45 +247,79 @@ export default class ClientSession {
   }
 
   private onMessage(clean: string, formatted: string, jsonMessage: unknown): void {
-    this.eventEmitter.onChat({ clean, formatted, jsonMessage }).catch((error: unknown) => {
-      this.logger.error(error)
-    })
+    this.tasks.track(
+      this.eventEmitter.onChat({ clean, formatted, jsonMessage }).catch((error: unknown) => {
+        this.logger.error(error)
+      })
+    )
   }
 
   private forwardEvents(client: Client): void {
     client.on('login', () => {
-      void this.eventEmitter.onLoginOrRespawn().catch((error: unknown) => {
-        this.logger.error(error)
-      })
-      void this.eventEmitter.onLogin().catch((error: unknown) => {
-        this.logger.error(error)
-      })
+      this.tasks.track(
+        this.eventEmitter.onLoginOrRespawn().catch((error: unknown) => {
+          this.logger.error(error)
+        })
+      )
+      this.tasks.track(
+        this.eventEmitter.onLogin().catch((error: unknown) => {
+          this.logger.error(error)
+        })
+      )
     })
     client.on('respawn', () => {
-      void this.eventEmitter.onLoginOrRespawn().catch((error: unknown) => {
-        this.logger.error(error)
-      })
+      this.tasks.track(
+        this.eventEmitter.onLoginOrRespawn().catch((error: unknown) => {
+          this.logger.error(error)
+        })
+      )
     })
     client.on('end', (reason) => {
-      void this.eventEmitter.onEnd({ reason, silentQuit: false }).catch((error: unknown) => {
-        this.logger.error(error)
-      })
+      this.tasks.track(
+        this.eventEmitter.onEnd({ reason, silentQuit: false }).catch((error: unknown) => {
+          this.logger.error(error)
+        })
+      )
     })
     client.on('kick_disconnect', (packet: { reason: string }) => {
-      void this.eventEmitter.onDisconnect(packet.reason).catch((error: unknown) => {
-        this.logger.error(error)
-      })
+      this.tasks.track(
+        this.eventEmitter.onDisconnect(packet.reason).catch((error: unknown) => {
+          this.logger.error(error)
+        })
+      )
     })
     client.on('disconnect', (packet: { reason: string }) => {
-      void this.eventEmitter.onDisconnect(packet.reason).catch((error: unknown) => {
-        this.logger.error(error)
-      })
+      this.tasks.track(
+        this.eventEmitter.onDisconnect(packet.reason).catch((error: unknown) => {
+          this.logger.error(error)
+        })
+      )
     })
     client.on('error', (error: Error) => {
-      void this.eventEmitter.onError(error).catch((error: unknown) => {
-        this.logger.error(error)
-      })
+      this.tasks.track(
+        this.eventEmitter.onError(error).catch((error: unknown) => {
+          this.logger.error(error)
+        })
+      )
     })
+  }
+}
+
+export class PromiseTracker {
+  private readonly tasks = new Set<Promise<unknown>>()
+
+  public track<T>(task: Promise<T>): void {
+    this.tasks.add(task)
+
+    task
+      .finally(() => {
+        this.tasks.delete(task)
+      })
+      .catch(() => undefined)
+  }
+
+  public async allSettled(): Promise<void> {
+    await Promise.allSettled(this.tasks)
   }
 }
 

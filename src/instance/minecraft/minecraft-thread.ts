@@ -17,16 +17,16 @@ import ClientSession from './client-session.js'
 import { resolveProxyIfExist } from './common/proxy-handler.js'
 
 export type MinecraftEvents = {
-  onLogin: () => void
-  onLoginOrRespawn: () => void
-  onEnd: (end: { reason: string; silentQuit: boolean }) => void
+  onLogin: () => Promise<void>
+  onLoginOrRespawn: () => Promise<void>
+  onEnd: (end: { reason: string; silentQuit: boolean }) => Promise<void>
   // extract 'kick_disconnect' and 'disconnect'
-  onDisconnect: (reason: string) => void
-  onError: (error: Error) => void
+  onDisconnect: (reason: string) => Promise<void>
+  onError: (error: Error) => Promise<void>
   // extract 'systemChat' and 'playerChat'
-  onChat: (chat: { clean: string; formatted: string; jsonMessage: unknown }) => void
+  onChat: (chat: { clean: string; formatted: string; jsonMessage: unknown }) => Promise<void>
 
-  onMsaCode: (link: string) => void
+  onMsaCode: (link: string) => Promise<void>
 }
 
 export type MinecraftConnection = MinecraftEvents & MinecraftServer & MinecraftDatabase & LoggerTypes
@@ -56,7 +56,11 @@ export type MinecraftActions = {
 class MinecraftThread implements MinecraftActions {
   private session: ClientSession
 
-  constructor(connection: Remote<MinecraftConnection>, name: string, proxyConfig: ProxyConfig | undefined) {
+  constructor(
+    private connection: Remote<MinecraftConnection>,
+    name: string,
+    proxyConfig: ProxyConfig | undefined
+  ) {
     const logger = forwardError(connection)
 
     const cacheFactory: CacheFactory = ({ username, cacheName }): Cache => {
@@ -98,12 +102,19 @@ class MinecraftThread implements MinecraftActions {
     this.session.client.end(reason)
 
     const socket = this.session.client.socket
-    const timeout = setTimeout(() => socket.destroy(new Error('timed out')), Duration.seconds(60).toMilliseconds())
-    timeout.unref()
-    await stream.finished(socket)
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (socket != undefined) {
+      const timeout = setTimeout(() => socket.destroy(new Error('timed out')), Duration.seconds(60).toMilliseconds())
+      timeout.unref()
+      await stream
+        .finished(socket)
+        .catch((error: unknown) => this.connection.error('stream flushing did not complete', error))
 
-    clearTimeout(timeout)
+      clearTimeout(timeout)
+    }
+
     this.session.destroy()
+    await this.session.tasks.allSettled()
   }
 }
 
