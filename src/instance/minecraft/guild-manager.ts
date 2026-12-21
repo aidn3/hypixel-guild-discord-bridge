@@ -138,6 +138,7 @@ export class GuildManager extends SubInstance<MinecraftInstance> {
 
     let currentRank: string | undefined = undefined
 
+    const noGuildRegex = /^You must be in a guild to use this command!/
     const nameRegex = /^Guild Name: ([\W\w]{1,64})/g
     const rankRegex = /^\s+-- (Guild Master|[\S -]{1,16}) --$/g
     const memberRegex = /(?:§\w|)(\w{2,16})(§\w) \u25CF/g
@@ -147,6 +148,12 @@ export class GuildManager extends SubInstance<MinecraftInstance> {
     const chatListener = function (event: MinecraftRawChatEvent): void {
       if (event.message.length === 0) return
       if (event.instance !== instance) return
+
+      // eslint-disable-next-line @typescript-eslint/prefer-string-starts-ends-with
+      if (noGuildRegex.test(event.message)) {
+        timeout.resolve(new GuildManagerError('Not in a guild.'))
+        return
+      }
 
       const nameMatch = nameRegex.exec(event.message)
       if (nameMatch != undefined) {
