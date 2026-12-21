@@ -26,6 +26,7 @@ export default {
     copy({
       targets: [
         { src: 'LICENSE', dest: 'build/bundle/' },
+        { src: 'third-party-licenses.txt', dest: 'build/bundle/' },
         { src: 'package*', dest: 'build/bundle/' },
         { src: '*.md', dest: 'build/bundle/' },
         { src: 'docs', dest: 'build/bundle/' }
