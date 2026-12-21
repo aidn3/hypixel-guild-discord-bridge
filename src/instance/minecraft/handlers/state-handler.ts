@@ -1,5 +1,6 @@
 import type Emittery from 'emittery'
 import type { Logger } from 'log4js'
+import PromiseQueue from 'promise-queue'
 
 import type Application from '../../../application.js'
 import { InstanceMessageType } from '../../../common/application-event.js'
@@ -20,8 +21,8 @@ export default class StateHandler extends SubInstance<MinecraftInstance> {
   private static readonly MaxLoginAttempts = 100
   private static readonly MaxDuration = Duration.minutes(5)
 
+  private readonly stateQueue = new PromiseQueue(1)
   private loginAttempts
-  private loggedIn
 
   constructor(
     application: Application,
@@ -35,36 +36,40 @@ export default class StateHandler extends SubInstance<MinecraftInstance> {
     super(application, clientInstance, eventHelper, logger, errorHandler, abortSignal)
 
     this.loginAttempts = 0
-    this.loggedIn = false
 
     clientEvents.on(
       'onLogin',
       async () => {
-        this.loggedIn = true
-        await this.onLogin().catch(this.errorHandler.promiseCatch('handling login event from Minecraft'))
+        await this.stateQueue
+          .add(() => this.onLogin())
+          .catch(this.errorHandler.promiseCatch('handling login event from Minecraft'))
       },
       { signal: this.abortSignal }
     )
     clientEvents.on(
       'onEnd',
       async (end) => {
-        this.loggedIn = false
-        await this.onEnd(end).catch(this.errorHandler.promiseCatch('handling end event from Minecraft'))
+        await this.stateQueue
+          .add(() => this.onEnd(end))
+          .catch(this.errorHandler.promiseCatch('handling end event from Minecraft'))
       },
       { signal: this.abortSignal }
     )
     clientEvents.on(
       'onDisconnect',
       async (reason: string) => {
-        this.loggedIn = false
-        await this.onKicked(reason).catch(this.errorHandler.promiseCatch('handling disconnect event from Minecraft'))
+        await this.stateQueue
+          .add(() => this.onKicked(reason))
+          .catch(this.errorHandler.promiseCatch('handling disconnect event from Minecraft'))
       },
       { signal: this.abortSignal }
     )
     clientEvents.on(
       'onError',
       async (error: Error) => {
-        await this.onError(error).catch(this.errorHandler.promiseCatch('handling error event from Minecraft'))
+        await this.stateQueue
+          .add(() => this.onError(error))
+          .catch(this.errorHandler.promiseCatch('handling error event from Minecraft'))
       },
       { signal: this.abortSignal }
     )
@@ -75,7 +80,7 @@ export default class StateHandler extends SubInstance<MinecraftInstance> {
   }
 
   private async onLogin(): Promise<void> {
-    if (this.loggedIn) return
+    if (this.clientInstance.currentStatus() === Status.Connected) return
 
     this.logger.info('Minecraft client ready, logged in')
 
