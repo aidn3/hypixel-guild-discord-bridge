@@ -72,7 +72,11 @@ export class AutoGuildSync extends SubInstance<MinecraftGuildsManager> {
     }
 
     const guildList = await instance.guildManager.list(AutoGuildSync.CheckGuildRanksEvery)
-    const guildListRanks = new Set(guildList.members.map((member) => member.rank))
+    const guildListRanks = new Set(
+      guildList.members
+        .map((member) => member.rank)
+        .filter((rank) => rank.toLowerCase().replaceAll('_', ' ') === 'guild master')
+    )
 
     const difference = savedRanks.symmetricDifference(guildListRanks)
     if (difference.size > 0) {
