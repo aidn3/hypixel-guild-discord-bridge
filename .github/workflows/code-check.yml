@@ -2,6 +2,9 @@ name: 'Lint And Compile'
 
 on: [push, pull_request, workflow_dispatch]
 
+permissions:
+  contents: read
+
 env:
   NODE_VERSION: '26.15.0'
 
