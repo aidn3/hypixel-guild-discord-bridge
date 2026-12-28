@@ -1,6 +1,6 @@
 name: 'Lint And Compile'
 
-on: [push, pull_request, workflow_dispatch]
+on: [ push, pull_request, workflow_dispatch ]
 
 permissions:
   contents: read
@@ -67,4 +67,4 @@ jobs:
         run: npm run bundle:build
 
       - name: Test SEA Bundle
-        run: ./build/dist/*-linux-x64 --test
+        run: chmod +x ./build/dist/* && ./build/dist/*-linux-x64 --test
