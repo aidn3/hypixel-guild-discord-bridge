@@ -16,8 +16,6 @@ import { list } from 'tar'
 
 import PackageJson from '../package.json' with { type: 'json' }
 
-Shelljs.cd('/workspaces/hypixel-guild-discord-bridge')
-
 Shelljs.echo('deleting old cache')
 Shelljs.rm('-rf', 'build/src')
 Shelljs.rm('-rf', 'build/dist')
