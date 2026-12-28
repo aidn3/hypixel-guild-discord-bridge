@@ -1445,7 +1445,7 @@ async function minecraftInstanceAdd(
     await application.minecraftManager.initiateAndStart({ name: instanceName, proxy: proxy })
   } catch (error: unknown) {
     errorHandler.error('initializing new Minecraft instance', error)
-    embed.description += `- ERROR: Failed to add minecraft instance. Ask Admin for help.`
+    embed.description += `- ERROR: Failed to add minecraft instance. Ask Admin for help.\n`
     embed.color = Color.Error
 
     embed.description += `- Deleting all data of this instance\n`
