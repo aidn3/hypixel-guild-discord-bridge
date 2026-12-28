@@ -1,6 +1,6 @@
 name: 'Lint And Compile'
 
-on: [ push, pull_request, workflow_dispatch ]
+on: [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
@@ -30,6 +30,9 @@ jobs:
 
       - name: Generate documentation files
         run: npm run generate-docs
+
+      - name: Generate licenses files
+        run: npm run generate-licenses
 
       - name: Pretty and Eslint
         run: npm run lint:fix
