@@ -7,6 +7,7 @@ import fsAsync from 'node:fs/promises'
 import path from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 
+import type { Remote } from 'comlink'
 import Emittery from 'emittery'
 import type { i18n } from 'i18next'
 import type { Logger } from 'log4js'
@@ -41,6 +42,7 @@ import { MinecraftManager } from './instance/minecraft/minecraft-manager.js'
 import PrometheusInstance from './instance/prometheus/prometheus-instance.js'
 import { SkyblockReminders } from './instance/skyblock-reminders.js'
 import Duration from './utility/duration.js'
+import type { IMinecraftRenderer } from './utility/minecraft-renderer.js'
 import { setIntervalAsync } from './utility/scheduling.js'
 import { gracefullyExitProcess, sleep } from './utility/shared-utility.js'
 
@@ -50,13 +52,15 @@ export default class Application extends Emittery<ApplicationEvents> {
   private readonly hypixelApi: Hypixel
   public readonly mojangApi: MojangApi
   public readonly urchinApi: Urchin | undefined
+  public readonly i18n: i18n
+  public readonly minecraftRenderer: MinecraftRendererType
 
   private readonly logger: Logger
   private readonly errorHandler: UnexpectedErrorHandler
   private readonly shutdownListeners: (() => void)[] = []
 
   private readonly rootDirectory
-  private readonly configsDirectory
+  private readonly configsDirectory: string | undefined
   private readonly backupDirectory
   private readonly config: Readonly<ApplicationConfig>
 
@@ -82,10 +86,9 @@ export default class Application extends Emittery<ApplicationEvents> {
 
   public constructor(
     config: ApplicationConfig,
-    rootDirectory: string,
-    configsDirectory: string,
-    public readonly i18n: i18n,
-    public readonly memoryOnly: boolean
+    rootDirectory: string | undefined,
+    configsDirectory: string | undefined,
+    modules: { i18n: i18n; minecraftRenderer: MinecraftRendererType }
   ) {
     super()
 
@@ -97,8 +100,15 @@ export default class Application extends Emittery<ApplicationEvents> {
     this.configsDirectory = configsDirectory
     this.rootDirectory = rootDirectory
 
-    this.backupDirectory = path.join(configsDirectory, 'backup')
-    fs.mkdirSync(this.backupDirectory, { recursive: true })
+    this.i18n = modules.i18n
+    this.minecraftRenderer = modules.minecraftRenderer
+
+    if (configsDirectory === undefined) {
+      this.backupDirectory = undefined
+    } else {
+      this.backupDirectory = path.join(configsDirectory, 'backup')
+      fs.mkdirSync(this.backupDirectory, { recursive: true })
+    }
 
     this.core = new Core(this, config.general.hypixelApiKey, config.general.urchinApiKey)
     this.hypixelApi = this.core.hypixelApi
@@ -146,6 +156,8 @@ export default class Application extends Emittery<ApplicationEvents> {
   }
 
   private async cleanBackup(): Promise<void> {
+    if (this.backupDirectory === undefined) return
+
     const files = await fsAsync.readdir(this.backupDirectory, { withFileTypes: true })
     const oldestTime = Date.now() - Application.BackupMaxLife.toMilliseconds()
 
@@ -164,12 +176,14 @@ export default class Application extends Emittery<ApplicationEvents> {
     return this.hypixelApi.valid() ? this.hypixelApi : undefined
   }
 
-  public getConfigFilePath(filename: string): string {
+  public getConfigFilePath(filename: string): string | undefined {
+    if (this.configsDirectory === undefined) return undefined
     return path.resolve(this.configsDirectory, path.basename(filename))
   }
 
-  public getBackupPath(name: string): string {
+  public getBackupPath(name: string): string | undefined {
     assert.ok(name.length > 0, "'name' must not be empty")
+    if (this.backupDirectory === undefined) return
 
     const MaxTries = 3
     for (let tryCount = 0; tryCount < MaxTries; tryCount++) {
@@ -217,7 +231,7 @@ export default class Application extends Emittery<ApplicationEvents> {
 
   public async start(): Promise<void> {
     this.core.awaitReady()
-    await this.pluginsManager.loadPlugins(this.rootDirectory)
+    if (this.rootDirectory !== undefined) await this.pluginsManager.loadPlugins(this.rootDirectory)
 
     for (const instance of this.getAllInstances()) {
       // must cast first before using due to typescript limitation
@@ -323,3 +337,5 @@ export default class Application extends Emittery<ApplicationEvents> {
     ].filter((instance) => instance != undefined)
   }
 }
+
+export type MinecraftRendererType = Remote<IMinecraftRenderer> | IMinecraftRenderer | undefined

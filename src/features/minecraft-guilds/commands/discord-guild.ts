@@ -1194,7 +1194,7 @@ async function handlePurge(
     return
   }
 
-  const botUuid = minecraftInstance.uuid()
+  const botUuid = await minecraftInstance.uuid()
   if (botUuid === undefined) {
     const displayName = await minecraftInstance.displayName()
     await interaction.editReply({

@@ -30,7 +30,7 @@ export class SendQueue {
   constructor(
     private readonly abortSignal: AbortSignal,
     errorHandler: UnexpectedErrorHandler,
-    private readonly sender: (command: string) => void
+    private readonly sender: (command: string) => Promise<void>
   ) {
     assert.ok(!abortSignal.aborted)
 
@@ -74,7 +74,7 @@ export class SendQueue {
           this.lastId.set(type, eventId)
         }
       }
-      this.sender(command)
+      await this.sender(command)
       return
     }
 
@@ -110,7 +110,7 @@ export class SendQueue {
           this.lastId.set(type, entryToExecute.eventId)
         }
       }
-      this.sender(entryToExecute.command)
+      await this.sender(entryToExecute.command)
       entryToExecute.resolve()
 
       await this.sleepBetweenCommands(entryToExecute)

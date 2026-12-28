@@ -1,11 +1,11 @@
 import assert from 'node:assert'
 import fs from 'node:fs'
-import path from 'node:path'
 import process from 'node:process'
 
 import { markdownTable } from 'markdown-table'
 
-import Application from '../src/application.js'
+import { createEmptyApplication } from '../src/application-utilities.js'
+import type Application from '../src/application.js'
 import type { ChatCommandHandler } from '../src/common/commands.js'
 import { ChatCommandGroup } from '../src/common/commands.js'
 import { loadI18 } from '../src/i18next.js'
@@ -14,18 +14,7 @@ await generateCommands()
 process.exit(0)
 
 async function generateCommands(): Promise<void> {
-  const application = new Application(
-    {
-      version: 2,
-      general: { hypixelApiKey: '', shareMetrics: false },
-      discord: { key: '', adminIds: [] },
-      prometheus: { enabled: false, port: 0, prefix: '' }
-    },
-    import.meta.dirname,
-    path.resolve(import.meta.dirname, 'config'),
-    await loadI18().then((i18n) => i18n.cloneInstance()),
-    true
-  )
+  const application = createEmptyApplication({ i18n: await loadI18(), minecraftRenderer: undefined })
 
   let featuresPage = ''
   featuresPage += fs.readFileSync('scripts/PERMISSIONS.md', 'utf8').trim()

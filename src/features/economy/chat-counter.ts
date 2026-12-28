@@ -13,7 +13,7 @@ import { EconomyChat } from './economy-constants.js'
 import type { EconomyDatabase } from './economy-database.js'
 import type { Economy } from './economy.js'
 
-export class ChatCounter extends SubInstance<Economy, void> {
+export class ChatCounter extends SubInstance<Economy> {
   private readonly lastRewards = new Map<AnonymousUser, number>()
   private readonly lastTalked = new Map<AnonymousUser, number>()
 

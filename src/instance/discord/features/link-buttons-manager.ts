@@ -1,6 +1,6 @@
 import assert from 'node:assert'
 
-import type { ButtonInteraction, Client, CommandInteraction, ModalSubmitInteraction } from 'discord.js'
+import type { ButtonInteraction, CommandInteraction, ModalSubmitInteraction } from 'discord.js'
 import { ComponentType, escapeMarkdown, MessageFlags, TextInputStyle } from 'discord.js'
 import type { Logger } from 'log4js'
 
@@ -19,7 +19,7 @@ import { DefaultCommandFooter } from '../common/discord-config.js'
 import type { UpdateContext, UpdateProgress } from '../conditions/common.js'
 import type DiscordInstance from '../discord-instance.js'
 
-export default class LinkButtonsManager extends SubInstance<DiscordInstance, Client> {
+export default class LinkButtonsManager extends SubInstance<DiscordInstance> {
   public static readonly AutoLinkId = 'auto-link'
 
   constructor(

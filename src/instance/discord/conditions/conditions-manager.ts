@@ -1,6 +1,6 @@
 import assert from 'node:assert'
 
-import type { Client, Guild, GuildMemberEditOptions } from 'discord.js'
+import type { Guild, GuildMemberEditOptions } from 'discord.js'
 import { DiscordAPIError, userMention } from 'discord.js'
 import type { Logger } from 'log4js'
 
@@ -21,7 +21,7 @@ import type DiscordInstance from '../discord-instance.js'
 
 import type { UpdateContext, UpdateGuildContext, UpdateMemberContext } from './common.js'
 
-export default class ConditionsManager extends SubInstance<DiscordInstance, Client> {
+export default class ConditionsManager extends SubInstance<DiscordInstance> {
   constructor(
     application: Application,
     clientInstance: DiscordInstance,

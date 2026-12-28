@@ -12,7 +12,7 @@ import Duration from '../../utility/duration.js'
 import { setIntervalAsync } from '../../utility/scheduling.js'
 import type { Core } from '../core.js'
 
-export default class Autocomplete extends SubInstance<Core, void> {
+export default class Autocomplete extends SubInstance<Core> {
   private static readonly MaxLife = Duration.years(1)
 
   constructor(

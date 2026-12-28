@@ -22,8 +22,8 @@ export default {
       const responsibleProfile = await context.application.mojangApi.profileByUsername(responsible)
       const responsibleUser = await context.application.core.initializeMinecraftUser(responsibleProfile, {})
 
-      const name = context.clientInstance.username()
-      const uuid = context.clientInstance.uuid()
+      const name = await context.clientInstance.username()
+      const uuid = await context.clientInstance.uuid()
       assert.ok(name !== undefined)
       assert.ok(uuid !== undefined)
       const botUser = await context.application.core.initializeMinecraftUser({ id: uuid, name: name }, {})

@@ -1,7 +1,6 @@
 import assert from 'node:assert'
 
 import type { Logger } from 'log4js'
-import type { Client } from 'minecraft-protocol'
 import type PromiseQueue from 'promise-queue'
 
 import type Application from '../../application.js'
@@ -19,7 +18,7 @@ import { findInstanceByGuild, resolveGuildRank } from './commands/utlity.js'
 import type { Database, MinecraftGuild } from './database.js'
 import type { MinecraftGuildsManager } from './minecraft-guilds-manager.js'
 
-export class AutoGuildSync extends SubInstance<MinecraftGuildsManager, Client> {
+export class AutoGuildSync extends SubInstance<MinecraftGuildsManager> {
   private static readonly CheckGuildEvery = Duration.hours(2)
   private static readonly AutoUpdateRoleEvery = Duration.days(3)
   private static readonly CheckGuildRanksEvery = Duration.minutes(1)
@@ -73,7 +72,11 @@ export class AutoGuildSync extends SubInstance<MinecraftGuildsManager, Client> {
     }
 
     const guildList = await instance.guildManager.list(AutoGuildSync.CheckGuildRanksEvery)
-    const guildListRanks = new Set(guildList.members.map((member) => member.rank))
+    const guildListRanks = new Set(
+      guildList.members
+        .map((member) => member.rank)
+        .filter((rank) => rank.toLowerCase().replaceAll('_', ' ') === 'guild master')
+    )
 
     const difference = savedRanks.symmetricDifference(guildListRanks)
     if (difference.size > 0) {
@@ -138,7 +141,7 @@ export class AutoGuildSync extends SubInstance<MinecraftGuildsManager, Client> {
       instance ??= await findInstanceByGuild(this.application, savedGuild)
       if (instance === undefined) {
         this.logger.warn(
-          'Can not proceed with updating this guild members since no active Minecraft instance is avilable to execute any commands'
+          'Can not proceed with updating this guild members since no active Minecraft instance is available to execute any commands'
         )
         break
       }

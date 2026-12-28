@@ -1,7 +1,7 @@
 import assert from 'node:assert'
-import { setImmediate } from 'node:timers/promises'
 
-import { createClient, states } from 'minecraft-protocol'
+import Emittery from 'emittery'
+import { states } from 'minecraft-protocol'
 
 import type Application from '../../application.js'
 import type { ChannelType } from '../../common/application-event.js'
@@ -13,14 +13,10 @@ import {
 } from '../../common/application-event.js'
 import { ConnectableInstance, Status } from '../../common/connectable-instance.js'
 import type { DisplayableInstance } from '../../common/instance.js'
-import type { MinecraftInstanceConfig } from '../../core/minecraft/sessions-manager.js'
-import Duration from '../../utility/duration.js'
 import type { Timeout } from '../../utility/timeout.js'
 
 import ChatManager from './chat-manager.js'
-import ClientSession from './client-session.js'
 import MessageAssociation from './common/message-association.js'
-import { resolveProxyIfExist } from './common/proxy-handler.js'
 import { CommandType, SendQueue } from './common/send-queue.js'
 import { GuildManager } from './guild-manager.js'
 import GameTogglesHandler from './handlers/game-toggles-handler.js'
@@ -31,20 +27,14 @@ import Reaction from './handlers/reaction.js'
 import SelfbroadcastHandler from './handlers/selfbroadcast-handler.js'
 import StateHandler, { QuitOwnVolition } from './handlers/state-handler.js'
 import MinecraftBridge from './minecraft-bridge.js'
+import type { MinecraftEvents } from './minecraft-thread.js'
+import { ThreadConnection } from './thread-connection.js'
 
 export default class MinecraftInstance extends ConnectableInstance implements DisplayableInstance {
-  readonly defaultBotConfig = {
-    // increased from 30 seconds to 60 seconds to reduce connection dropouts
-    checkTimeoutInterval: Duration.seconds(60).toMilliseconds(),
-
-    host: 'mc.hypixel.net',
-    port: 25_565,
-    version: '26.1'
-  }
-
   public readonly guildManager: GuildManager
 
-  private clientSession: ClientSession | undefined
+  private readonly clientEvents = new Emittery<FromFunctions<MinecraftEvents>>()
+  private connection: ThreadConnection | undefined
 
   private stateHandler: StateHandler
 
@@ -60,12 +50,12 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
   private readonly bridge: MinecraftBridge
   private readonly sendQueue: SendQueue
 
-  private readonly config: MinecraftInstanceConfig
+  private readonly name: string
 
-  constructor(app: Application, config: MinecraftInstanceConfig) {
-    super(app, `minecraft/${config.name}`)
+  constructor(app: Application, name: string) {
+    super(app, `minecraft/${name}`)
 
-    this.config = config
+    this.name = name
 
     this.messageAssociation = new MessageAssociation()
     this.bridge = new MinecraftBridge(
@@ -76,8 +66,8 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
       this.abortController.signal,
       this.messageAssociation
     )
-    this.sendQueue = new SendQueue(this.abortController.signal, this.errorHandler, (command) => {
-      this.sendNow(command)
+    this.sendQueue = new SendQueue(this.abortController.signal, this.errorHandler, async (command) => {
+      await this.sendNow(command).catch(this.errorHandler.promiseCatch('sending chat message'))
     })
 
     this.stateHandler = new StateHandler(
@@ -86,7 +76,8 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
       this.eventHelper,
       this.logger,
       this.errorHandler,
-      this.abortController.signal
+      this.abortController.signal,
+      this.clientEvents
     )
     this.selfbroadcastHandler = new SelfbroadcastHandler(
       this.application,
@@ -94,7 +85,8 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
       this.eventHelper,
       this.logger,
       this.errorHandler,
-      this.abortController.signal
+      this.abortController.signal,
+      this.clientEvents
     )
     this.chatManager = new ChatManager(
       this.application,
@@ -103,7 +95,8 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
       this.logger,
       this.errorHandler,
       this.abortController.signal,
-      this.messageAssociation
+      this.messageAssociation,
+      this.clientEvents
     )
     this.gameToggle = new GameTogglesHandler(
       this.application,
@@ -111,7 +104,8 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
       this.eventHelper,
       this.logger,
       this.errorHandler,
-      this.abortController.signal
+      this.abortController.signal,
+      this.clientEvents
     )
     this.punishmentHandler = new PunishmentHandler(
       this.application,
@@ -127,7 +121,8 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
       this.eventHelper,
       this.logger,
       this.errorHandler,
-      this.abortController.signal
+      this.abortController.signal,
+      this.clientEvents
     )
     this.guildManager = new GuildManager(
       this.application,
@@ -156,7 +151,7 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
   }
 
   async displayName(): Promise<string> {
-    const defaultName = this.config.name
+    const defaultName = this.name
     if (this.currentStatus() !== Status.Connected) return defaultName
 
     return await this.guildManager
@@ -169,7 +164,7 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
     const connected = this.currentStatus() === Status.Connected
 
     if (type === InstanceSignalType.Restart) {
-      this.application.core.minecraftSessions.setInstanceAutoConnect(this.config.name, true)
+      this.application.core.minecraftSessions.setInstanceAutoConnect(this.name, true)
 
       if (connected) {
         await this.send(`/gc @Instance restarting...`, MinecraftSendChatPriority.High, undefined)
@@ -177,7 +172,7 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
 
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     } else if (type === InstanceSignalType.Shutdown) {
-      this.application.core.minecraftSessions.setInstanceAutoConnect(this.config.name, false)
+      this.application.core.minecraftSessions.setInstanceAutoConnect(this.name, false)
 
       if (connected) {
         await this.send(`/gc @Instance shutting down...`, MinecraftSendChatPriority.High, undefined)
@@ -192,39 +187,35 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
   }
 
   public getConfigName(): string {
-    return this.config.name
+    return this.name
   }
 
   public hasProxy(): boolean {
-    return this.config.proxy !== undefined
+    return this.application.core.minecraftSessions.getInstance(this.name)?.proxy !== undefined
   }
 
-  public override destroy(reason?: string): void {
-    if (this.clientSession !== undefined) {
-      assert.ok(this.clientSession.isDestroyed())
+  public override async destroy(reason?: string): Promise<void> {
+    if (this.connection !== undefined) {
+      await this.connection.destroy()
+      this.connection = undefined
     }
 
-    super.destroy(reason)
+    await super.destroy(reason)
   }
 
   async connect(): Promise<void> {
-    if (this.clientSession !== undefined) {
-      this.clientSession.silentQuit = true
-      this.clientSession.client.end(QuitOwnVolition)
-
-      // wait till next cycle to let the clients close properly
-      await setImmediate()
-      this.clientSession.destroy()
-    }
+    await this.justDisconnectAnyConnection()
 
     this.stateHandler.resetLoginAttempts()
     await this.automaticReconnect()
   }
 
   public async automaticReconnect(): Promise<void> {
+    await this.justDisconnectAnyConnection()
     assert.ok(!this.abortController.signal.aborted)
+    assert.strictEqual(this.connection, undefined)
 
-    const autoConnect = this.application.core.minecraftSessions.getInstanceAutoConnect(this.config.name)
+    const autoConnect = this.application.core.minecraftSessions.getInstanceAutoConnect(this.name)
     if (!autoConnect) {
       this.logger.debug(
         `instance is attempting to connect automatically but configured to not auto-connect. Attempt stopped.`
@@ -237,55 +228,46 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
       return
     }
 
-    const msaReference = new WeakRef((text: string) => {
-      void this.broadcastInstanceMessage({
-        type: InstanceMessageType.MinecraftAuthenticationCode,
-        value: text
-      }).catch(this.errorHandler.promiseCatch('broadcasting authentication code'))
-    })
-
-    const client = createClient({
-      ...this.defaultBotConfig,
-      username: this.config.name,
-      auth: 'microsoft',
-      // @ts-expect-error profilesFolder is directly passed to 'prismarine-auth' .Authflow, which that library also allow a factory function
-      profilesFolder: this.application.core.minecraftSessions.getSessionsFactory(this.config.name),
-
-      ...resolveProxyIfExist(this.logger, this.config.proxy, this.defaultBotConfig),
-      onMsaCode: (code) => {
-        const caller = msaReference.deref()
-        if (caller) caller(`${code.verification_uri}?otc=${code.user_code}`)
-      }
-    })
-
-    this.clientSession = new ClientSession(client)
-
-    this.selfbroadcastHandler.registerEvents(this.clientSession)
-    this.stateHandler.registerEvents(this.clientSession)
-    this.chatManager.registerEvents(this.clientSession)
-    this.gameToggle.registerEvents(this.clientSession)
-    this.limboHandler.registerEvents(this.clientSession)
-    this.reactionHandler.registerEvents(this.clientSession)
-    this.playerMuted.registerEvents(this.clientSession)
+    this.connection = new ThreadConnection(
+      this.application.core.minecraftSessions,
+      this,
+      this.clientEvents,
+      this.errorHandler,
+      this.logger,
+      this.abortController.signal,
+      this.name
+    )
 
     await this.setAndBroadcastNewStatus(Status.Connecting)
   }
 
   async disconnect(): Promise<void> {
-    this.clientSession?.client.end(QuitOwnVolition)
-
-    // wait till next cycle to let the clients close properly
-    await setImmediate()
+    await this.justDisconnectAnyConnection()
     await this.setAndBroadcastNewStatus(Status.Ended)
-    this.clientSession?.destroy()
   }
 
-  username(): string | undefined {
-    return this.clientSession?.client.username
+  private async justDisconnectAnyConnection(): Promise<void> {
+    if (this.connection !== undefined) {
+      const worker = this.connection.getWorker()
+      if (worker !== undefined) {
+        await worker.end(QuitOwnVolition, true)
+      }
+
+      await this.connection.destroy()
+      this.connection = undefined
+    }
   }
 
-  uuid(): string | undefined {
-    const uuid = this.clientSession?.client.uuid
+  public async username(): Promise<string | undefined> {
+    if (this.connection === undefined) return undefined
+    const worker = await this.connection.getReadyWorker()
+    return worker.username()
+  }
+
+  public async uuid(): Promise<string | undefined> {
+    if (this.connection === undefined) return undefined
+    const worker = await this.connection.getReadyWorker()
+    const uuid = await worker.uuid()
     return uuid == undefined ? undefined : uuid.replaceAll('-', '')
   }
 
@@ -346,11 +328,20 @@ export default class MinecraftInstance extends ConnectableInstance implements Di
     await this.sendQueue.queue(message, priority, originEventId)
   }
 
-  private sendNow(message: string) {
-    if (this.clientSession?.client.state === states.PLAY) {
-      this.logger.debug(`Sending message now: ${message}`)
-      this.clientSession.client.chat(message)
-    } else {
+  private async sendNow(message: string) {
+    let sent = false
+    if (this.connection !== undefined) {
+      const worker = await this.connection.getReadyWorker()
+      const clientState = await worker.getState()
+
+      if (clientState === states.PLAY) {
+        this.logger.debug(`Sending message now: ${message}`)
+        await worker.chat(message)
+        sent = true
+      }
+    }
+
+    if (!sent) {
       this.logger.warn(`Dropping message due to client not being connected and ready: ${message}`)
     }
   }

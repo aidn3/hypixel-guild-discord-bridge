@@ -75,7 +75,7 @@ import { DefaultCommandFooter } from './common/discord-config.js'
 import { translateNoPermission } from './common/discord-language.js'
 import type DiscordInstance from './discord-instance.js'
 
-export class CommandManager extends SubInstance<DiscordInstance, Client> {
+export class CommandManager extends SubInstance<DiscordInstance> {
   private static readonly CommandReplyLife = Duration.seconds(3)
 
   readonly commands = new Collection<string, DiscordCommandHandler>()
@@ -86,13 +86,12 @@ export class CommandManager extends SubInstance<DiscordInstance, Client> {
     eventHelper: EventHelper<DiscordInstance>,
     logger: Logger,
     errorHandler: UnexpectedErrorHandler,
-    abortSignal: AbortSignal
+    abortSignal: AbortSignal,
+    client: Client
   ) {
     super(application, clientInstance, eventHelper, logger, errorHandler, abortSignal)
     this.addDefaultCommands()
-  }
 
-  override registerEvents(client: Client): void {
     client.once('clientReady', (client) => {
       void this.registerDiscordCommand(client).catch(
         this.errorHandler.promiseCatch('registering and managing slash commands')

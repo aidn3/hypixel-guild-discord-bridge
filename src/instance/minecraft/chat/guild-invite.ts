@@ -19,8 +19,8 @@ Click here to accept or type /guild accept aidn5!
 
     const username = match[1]
 
-    const name = context.clientInstance.username()
-    const uuid = context.clientInstance.uuid()
+    const name = await context.clientInstance.username()
+    const uuid = await context.clientInstance.uuid()
     assert.ok(name !== undefined)
     assert.ok(uuid !== undefined)
     const botUser = await context.application.core.initializeMinecraftUser({ id: uuid, name: name }, {})

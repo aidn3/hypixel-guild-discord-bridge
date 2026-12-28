@@ -21,7 +21,7 @@ import type { ButtonDatabase, DiscordPersistentInstance } from './button-databas
 import { DiscordInstanceHistoryButtonType } from './button-database.js'
 import type { MinecraftActionButtons } from './minecraft-action-buttons.js'
 
-export class ActionsInteraction extends SubInstance<MinecraftActionButtons, void> {
+export class ActionsInteraction extends SubInstance<MinecraftActionButtons> {
   constructor(
     application: Application,
     instance: MinecraftActionButtons,
@@ -74,13 +74,13 @@ export class ActionsInteraction extends SubInstance<MinecraftActionButtons, void
       return
     }
 
-    const instance = this.findInstance(entry.botUuid)
+    const instance = await this.findInstance(entry.botUuid)
     if (instance === undefined) {
       await this.replyNoInstance(interaction)
       return
     }
 
-    const username = instance.username()
+    const username = await instance.username()
     assert.ok(username !== undefined)
 
     await interaction.deferReply()
@@ -102,13 +102,13 @@ export class ActionsInteraction extends SubInstance<MinecraftActionButtons, void
       return
     }
 
-    const instance = this.findInstance(entry.botUuid)
+    const instance = await this.findInstance(entry.botUuid)
     if (instance === undefined) {
       await this.replyNoInstance(interaction)
       return
     }
 
-    const username = instance.username()
+    const username = await instance.username()
     assert.ok(username !== undefined)
 
     await interaction.deferReply()
@@ -128,10 +128,14 @@ export class ActionsInteraction extends SubInstance<MinecraftActionButtons, void
     await interaction.editReply({ embeds: [formatted] })
   }
 
-  private findInstance(botUuid: string): MinecraftInstance | undefined {
-    return this.application.minecraftManager
-      .getAllInstances()
-      .find((instance) => instance.currentStatus() === Status.Connected && instance.uuid() === botUuid)
+  private async findInstance(botUuid: string): Promise<MinecraftInstance | undefined> {
+    for (const instance of this.application.minecraftManager.getAllInstances()) {
+      if (instance.currentStatus() !== Status.Connected) continue
+      const uuid = await instance.uuid()
+      if (uuid === botUuid) return instance
+    }
+
+    return undefined
   }
 
   private async replyNoInstance(event: ButtonInteraction): Promise<void> {

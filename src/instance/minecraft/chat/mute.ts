@@ -44,7 +44,7 @@ export default {
         {}
       )
 
-      if (responsible !== context.clientInstance.username() && targetUser !== undefined) {
+      if (responsible !== (await context.clientInstance.username()) && targetUser !== undefined) {
         await targetUser.mute(
           context.eventHelper.fillBaseEvent(),
           PunishmentPurpose.Manual,

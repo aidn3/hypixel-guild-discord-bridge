@@ -44,7 +44,6 @@ import type { AnonymousUser } from '../../common/user.js'
 import { DiscordChatFormat } from '../../core/discord/discord-configurations.js'
 import { DiscordInstanceHistoryButtonType } from '../../features/minecraft-actions/button-database.js'
 import Duration from '../../utility/duration.js'
-import MinecraftRenderer from '../../utility/minecraft-renderer.js'
 
 import { BlockReaction, GuildMutedReaction, RepeatReaction } from './common/discord-config.js'
 import type MessageAssociation from './common/message-association.js'
@@ -103,10 +102,10 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
           if (
             event.platform === Platform.Minecraft &&
             this.minecraftRenderImageEnabled() &&
-            MinecraftRenderer.renderSupported()
+            this.application.minecraftRenderer !== undefined
           ) {
             const formattedMessage = this.removeGuildPrefix(event.rawMessage)
-            const image = MinecraftRenderer.generateMessageImage(formattedMessage)
+            const image = await this.application.minecraftRenderer.generateMessageImage(formattedMessage)
             const messages = await this.sendImageToChannels(event.eventId, [channelId], [image])
             for (const message of messages) {
               this.application.core.discordUserMessage.add(message.id, event.user)
@@ -286,13 +285,13 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
         : []
 
     const messages: Message[] = []
-    if (this.minecraftRenderImageEnabled() && MinecraftRenderer.renderSupported()) {
+    if (this.minecraftRenderImageEnabled() && this.application.minecraftRenderer !== undefined) {
       const formattedMessage = this.removeGuildPrefix(event.rawMessage)
 
       const sentMessages = await this.sendImageToChannels(
         event.eventId,
         this.resolveChannels(event.channels),
-        [MinecraftRenderer.generateMessageImage(formattedMessage)],
+        [await this.application.minecraftRenderer.generateMessageImage(formattedMessage)],
         undefined,
         components
       )
@@ -334,7 +333,7 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
 
     if (GuildPlayerEventType.Invited === event.type || GuildPlayerEventType.Request === event.type) {
       event.type satisfies keyof typeof ActionableEvents
-      const botUuid = event.instance.uuid()
+      const botUuid = await event.instance.uuid()
       if (botUuid !== undefined) {
         for (const message of messages) {
           this.application.minecraftActionButtons.add({
@@ -354,8 +353,8 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
   }
 
   async onGuildGeneral(event: GuildGeneralEvent): Promise<void> {
-    if (this.minecraftRenderImageEnabled() && MinecraftRenderer.renderSupported()) {
-      const image = MinecraftRenderer.generateMessageImage(event.rawMessage)
+    if (this.minecraftRenderImageEnabled() && this.application.minecraftRenderer !== undefined) {
+      const image = await this.application.minecraftRenderer.generateMessageImage(event.rawMessage)
       await this.sendImageToChannels(event.eventId, this.resolveChannels(event.channels), [image])
     } else {
       await this.sendEmbedToChannels(
@@ -404,10 +403,12 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
           }
         }
 
-        if (this.minecraftRenderImageEnabled() && MinecraftRenderer.renderSupported()) {
+        if (this.minecraftRenderImageEnabled() && this.application.minecraftRenderer !== undefined) {
           assert.ok(channel?.isSendable())
           await channel.send({
-            files: [new AttachmentBuilder(MinecraftRenderer.generateMessageImage(event.rawMessage))]
+            files: [
+              new AttachmentBuilder(await this.application.minecraftRenderer.generateMessageImage(event.rawMessage))
+            ]
           })
         } else {
           await this.reply(
@@ -426,7 +427,7 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
     if (event.instance === this.clientInstance) return
 
     const channels = this.resolveChannels(event.channels)
-    if (this.minecraftRenderImageEnabled() && MinecraftRenderer.renderSupported()) {
+    if (this.minecraftRenderImageEnabled() && this.application.minecraftRenderer !== undefined) {
       let formatted: string
       switch (event.color) {
         case Color.Good: {
@@ -451,7 +452,7 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
           formatted = `§b`
         }
       }
-      const image = MinecraftRenderer.generateMessageImage(formatted + event.message)
+      const image = await this.application.minecraftRenderer.generateMessageImage(formatted + event.message)
       await this.sendImageToChannels(event.eventId, channels, [image])
     } else {
       await this.sendEmbedToChannels(
@@ -676,7 +677,7 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
     if (images.length > 0) {
       return {
         content: text === undefined ? undefined : escapeMarkdown(text),
-        attachments: images.map((image) => new AttachmentBuilder(image))
+        attachments: images.map((image) => new AttachmentBuilder(Buffer.from(image)))
       }
     }
 
@@ -694,10 +695,10 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
     return { content: embed, attachments: [] }
   }
 
-  private formatImageCommand(
+  private async formatImageCommand(
     event: { user: AnonymousUser; response: CommandEvent['commandResponse'] },
     feedback: boolean
-  ): { content: string | undefined; images: Buffer[] } | undefined {
+  ): Promise<{ content: string | undefined; images: Buffer[] } | undefined> {
     let content: string | undefined
     const resultImages: Buffer[] = []
 
@@ -705,10 +706,10 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
 
     if (images.length === 0) {
       assert.ok(text !== undefined)
-      if (!MinecraftRenderer.renderSupported()) return undefined
+      if (this.application.minecraftRenderer === undefined) return undefined
 
       const message = this.formatRenderedImage(feedback ? 'FEED' : 'COMMAND', text)
-      resultImages.push(MinecraftRenderer.generateMessageImage(message))
+      resultImages.push(await this.application.minecraftRenderer.generateMessageImage(message))
     } else {
       content = text
       resultImages.push(...images)
@@ -754,7 +755,7 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
     for (const replyId of replyIds) {
       try {
         if (this.minecraftRenderImageEnabled()) {
-          cachedImage ??= this.formatImageCommand({ user: event.user, response: event.commandResponse }, feedback)
+          cachedImage ??= await this.formatImageCommand({ user: event.user, response: event.commandResponse }, feedback)
           if (cachedImage !== undefined) {
             await this.sendImageToChannels(event.eventId, [replyId.channelId], cachedImage.images, cachedImage.content)
             return

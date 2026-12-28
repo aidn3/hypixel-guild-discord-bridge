@@ -1,16 +1,43 @@
+import type Emittery from 'emittery'
+import type { Logger } from 'log4js'
 import PromiseQueue from 'promise-queue'
 
+import type Application from '../../../application.js'
 import { MinecraftSendChatPriority } from '../../../common/application-event.js'
+import type EventHelper from '../../../common/event-helper.js'
 import SubInstance from '../../../common/sub-instance.js'
+import type UnexpectedErrorHandler from '../../../common/unexpected-error-handler.js'
 import { Timeout } from '../../../utility/timeout.js'
-import type ClientSession from '../client-session.js'
 import type MinecraftInstance from '../minecraft-instance.js'
+import type { MinecraftEvents } from '../minecraft-thread.js'
 
-export default class LimboHandler extends SubInstance<MinecraftInstance, ClientSession> {
+export default class LimboHandler extends SubInstance<MinecraftInstance> {
   private static readonly DefaultTimeout = 5 * 60 * 1000
   private static readonly DefaultAcquire = 10 * 60 * 1000
 
   private queue = new PromiseQueue(1)
+
+  constructor(
+    application: Application,
+    clientInstance: MinecraftInstance,
+    eventHelper: EventHelper<MinecraftInstance>,
+    logger: Logger,
+    errorHandler: UnexpectedErrorHandler,
+    abortSignal: AbortSignal,
+    clientEvents: Emittery<FromFunctions<MinecraftEvents>>
+  ) {
+    super(application, clientInstance, eventHelper, logger, errorHandler, abortSignal)
+
+    clientEvents.on(
+      'onLoginOrRespawn',
+      async () => {
+        if (this.empty()) {
+          await this.triggerLimbo().catch(this.errorHandler.promiseCatch('handling /limbo command'))
+        }
+      },
+      { signal: this.abortSignal }
+    )
+  }
 
   public async acquire(
     timeout: number = LimboHandler.DefaultTimeout,
@@ -37,17 +64,6 @@ export default class LimboHandler extends SubInstance<MinecraftInstance, ClientS
     const result = await queueHandler.wait()
     if (result === undefined) throw new Error('Timed out before acquiring the LimboHandler')
     return result
-  }
-
-  override registerEvents(clientSession: ClientSession): void {
-    // first spawn packet
-    clientSession.client.on('login', () => {
-      if (this.empty()) this.triggerLimbo().catch(this.errorHandler.promiseCatch('handling /limbo command'))
-    })
-    // change world packet
-    clientSession.client.on('respawn', () => {
-      if (this.empty()) this.triggerLimbo().catch(this.errorHandler.promiseCatch('handling /limbo command'))
-    })
   }
 
   private empty(): boolean {

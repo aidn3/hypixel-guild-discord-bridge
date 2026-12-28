@@ -12,7 +12,7 @@ import { setIntervalAsync } from '../../utility/scheduling.js'
 import type { ButtonDatabase, DiscordPersistentInstance } from './button-database.js'
 import type { MinecraftActionButtons } from './minecraft-action-buttons.js'
 
-export class DeleteExpiredActions extends SubInstance<MinecraftActionButtons, void> {
+export class DeleteExpiredActions extends SubInstance<MinecraftActionButtons> {
   private readonly singleton = new PromiseQueue(1)
 
   constructor(

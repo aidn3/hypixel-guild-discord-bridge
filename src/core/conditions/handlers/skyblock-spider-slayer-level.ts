@@ -59,7 +59,7 @@ export class SkyblockTarantulaLevel extends ConditionHandler<SkyblockTarantulaLe
     }
 
     const highestExperience = profiles
-      .map((profile) => profile.slayer?.slayer_bosses.spider.xp ?? 0)
+      .map((profile) => profile.slayer?.slayer_bosses.spider?.xp ?? 0)
       // eslint-disable-next-line unicorn/no-array-reduce
       .reduce((a, b) => Math.max(a, b))
     const highestLevel = getSlayerLevel(highestExperience, 'spider')

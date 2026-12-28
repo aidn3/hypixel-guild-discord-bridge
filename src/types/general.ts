@@ -24,3 +24,11 @@ type DeepReadonlyObject<T> = {
 type Exact<TExpected, TActual extends TExpected> = TExpected extends TActual ? TExpected : never
 
 type DeepPartial<T> = T extends object ? { [P in keyof T]?: DeepPartial<T[P]> } : T
+
+type Promisified<T> = {
+  [K in keyof T]: T[K] extends (...arguments_: infer A) => infer R ? (...arguments_: A) => Promise<R> : T[K]
+}
+
+type FromFunctions<T> = {
+  [K in keyof T]: T[K] extends (value: infer V) => void ? V : never
+}

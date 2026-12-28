@@ -23,6 +23,7 @@ This project is made with the philosophy to be fully user-oriented giving users 
 - [Frequently asked questions](docs/FAQ.md)
 - [Permissions required to function](./docs/PERMISSIONS.md)
 - [All Commands And Interactions](docs/COMMANDS.md)
+- [Run Options](docs/RUN-OPTIONS.md)
 - [Compatibility and future support](docs/COMPATIBILITY.md)
 - [Migrating to newer version](docs/MIGRATION.md)
 - [Tracking metrics via Prometheus](docs/PROMETHEUS.md)

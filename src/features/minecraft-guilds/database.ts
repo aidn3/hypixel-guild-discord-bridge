@@ -85,10 +85,7 @@ export class Database {
       for (const role of roles) {
         insertRole.run(id, role.name, role.priority)
       }
-      deleteRoles.run(
-        id,
-        roles.map((role) => role.name)
-      )
+      deleteRoles.run(id, ...roles.map((role) => role.name))
 
       database.prepare('UPDATE minecraftGuildRoles SET isDefault = 0 WHERE guildId = ?').run(guild._id)
       const setDefaultRole = database

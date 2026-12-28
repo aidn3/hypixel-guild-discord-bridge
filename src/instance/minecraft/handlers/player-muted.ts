@@ -5,10 +5,9 @@ import { ChannelType, Color, Platform } from '../../../common/application-event.
 import type EventHelper from '../../../common/event-helper.js'
 import SubInstance from '../../../common/sub-instance.js'
 import type UnexpectedErrorHandler from '../../../common/unexpected-error-handler.js'
-import type ClientSession from '../client-session.js'
 import type MinecraftInstance from '../minecraft-instance.js'
 
-export default class PlayerMuted extends SubInstance<MinecraftInstance, ClientSession> {
+export default class PlayerMuted extends SubInstance<MinecraftInstance> {
   constructor(
     application: Application,
     clientInstance: MinecraftInstance,

@@ -73,7 +73,8 @@ export default class DiscordInstance extends ConnectableInstance implements Disp
       this.eventHelper,
       this.logger,
       this.errorHandler,
-      this.abortController.signal
+      this.abortController.signal,
+      this.client
     )
     this.statusHandler = new StatusHandler(
       this.application,
@@ -81,7 +82,8 @@ export default class DiscordInstance extends ConnectableInstance implements Disp
       this.eventHelper,
       this.logger,
       this.errorHandler,
-      this.abortController.signal
+      this.abortController.signal,
+      this.client
     )
     this.emojiHandler = new EmojiHandler(
       this.application,
@@ -89,7 +91,8 @@ export default class DiscordInstance extends ConnectableInstance implements Disp
       this.eventHelper,
       this.logger,
       this.errorHandler,
-      this.abortController.signal
+      this.abortController.signal,
+      this.client
     )
     this.chatManager = new ChatManager(
       this.application,
@@ -98,7 +101,8 @@ export default class DiscordInstance extends ConnectableInstance implements Disp
       this.eventHelper,
       this.logger,
       this.errorHandler,
-      this.abortController.signal
+      this.abortController.signal,
+      this.client
     )
     this.commandsManager = new CommandManager(
       this.application,
@@ -106,7 +110,8 @@ export default class DiscordInstance extends ConnectableInstance implements Disp
       this.eventHelper,
       this.logger,
       this.errorHandler,
-      this.abortController.signal
+      this.abortController.signal,
+      this.client
     )
     this.leaderboard = new Leaderboard(
       this.application,
@@ -242,14 +247,6 @@ export default class DiscordInstance extends ConnectableInstance implements Disp
 
     this.logger.debug('Discord connecting')
     await this.setAndBroadcastNewStatus(Status.Connecting)
-
-    this.stateHandler.registerEvents(this.client)
-    this.statusHandler.registerEvents(this.client)
-    this.emojiHandler.registerEvents(this.client)
-    this.chatManager.registerEvents(this.client)
-    this.commandsManager.registerEvents(this.client)
-    this.leaderboard.registerEvents(this.client)
-
     await this.client.login(this.staticConfig.key)
   }
 

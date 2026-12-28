@@ -1,4 +1,5 @@
 import assert from 'node:assert'
+import crypto from 'node:crypto'
 
 import StringComparison from 'string-comparison'
 
@@ -547,7 +548,35 @@ export class CommandsInstance extends Instance implements DisplayableInstance {
   }
 
   private formatContent(value: string | Content): Content {
-    return typeof value === 'string' ? { type: ContentType.TextBased, content: value, extra: undefined } : value
+    const result: Content =
+      typeof value === 'string' ? { type: ContentType.TextBased, content: value, extra: undefined } : value
+
+    switch (result.type) {
+      case ContentType.TextBased: {
+        const toJson = () => ({
+          type: ContentType.TextBased,
+          content: result.content,
+          extra: result.extra === undefined ? undefined : crypto.hash('sha256', result.extra)
+        })
+        Object.assign(result, { toJSON: toJson })
+        break
+      }
+      case ContentType.ImageBased: {
+        const toJson = () => ({
+          type: ContentType.ImageBased,
+          content: result.content.map((part) => crypto.hash('sha256', part)),
+          extra: result.extra
+        })
+        Object.assign(result, { toJSON: toJson })
+        break
+      }
+
+      default: {
+        assert.fail(`unknown content type: ${JSON.stringify(result)}`)
+      }
+    }
+
+    return result
   }
 
   private async reply(event: ChatEvent, commandName: string, response: Content): Promise<void> {

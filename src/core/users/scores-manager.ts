@@ -15,7 +15,7 @@ import Duration from '../../utility/duration.js'
 import { setIntervalAsync } from '../../utility/scheduling.js'
 import type { Core } from '../core.js'
 
-export default class ScoresManager extends SubInstance<Core, void> {
+export default class ScoresManager extends SubInstance<Core> {
   public static readonly DeleteMembersOlderThan = Duration.years(3)
   public static readonly DeleteMessagesOlderThan = Duration.years(3)
   public static readonly LeniencyTime = Duration.minutes(5)
@@ -180,7 +180,7 @@ export default class ScoresManager extends SubInstance<Core, void> {
     if (hypixel === undefined) return
 
     for (const instance of this.application.minecraftManager.getAllInstances()) {
-      const botUuid = instance.uuid()
+      const botUuid = await instance.uuid()
       if (botUuid === undefined) continue
       this.logger.trace(`Fetching guild members for bot uuid ${botUuid}`)
 
@@ -210,7 +210,7 @@ export default class ScoresManager extends SubInstance<Core, void> {
     const tasks: Promise<unknown>[] = []
 
     for (const instance of instances) {
-      const botUuid = instance.uuid()
+      const botUuid = await instance.uuid()
       if (botUuid !== undefined) this.database.addBotUuid(botUuid)
 
       if (instance.currentStatus() === Status.Connected) {

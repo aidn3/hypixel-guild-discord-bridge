@@ -13,7 +13,7 @@ import { durationToMinecraftDuration } from '../../utility/shared-utility.js'
 import MinecraftInstance from './minecraft-instance.js'
 import type { MinecraftManager } from './minecraft-manager.js'
 
-export default class PunishmentsEnforcer extends SubInstance<MinecraftManager, void> {
+export default class PunishmentsEnforcer extends SubInstance<MinecraftManager> {
   private static readonly LagLeniency = Duration.seconds(30)
 
   constructor(
