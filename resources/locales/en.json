@@ -282,6 +282,8 @@
   "commands.countingchain.wrong-chat": "{{username}}, can only start this event in public chat!",
   "commands.collection.response": "{{username}}'s {{collectionName}} collection: {{amount}}.",
   "commands.essence.none": "{{username}} does not have any essence.",
+  "commands.eggs.none": "{{username}} does not have a chocolate factory.",
+  "commands.eggs.response": "{{username}} has collected {{totalEggs, number}} chocolate eggs and unlocked {{mythicEggs, number}} mythics and {{divineEggs, number}} divines for a total of {{uniqueEggs, number}}/577 rabbits",
   "commands.forge.none": "{{username}} does not have anything in the forge.",
   "commands.forge.response": "{{username}} forge: {{items}}",
   "commands.67": "Something happened to {{username}}. Want to know? Do {{command}}",

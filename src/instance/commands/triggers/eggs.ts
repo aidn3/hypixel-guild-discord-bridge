@@ -9,6 +9,8 @@ import {
 } from '../common/utility.js'
 
 export default class Eggs extends ChatCommandHandler {
+  /** Numeric entries inside the rabbits object that are not actual rabbits */
+  private static readonly NonRabbitKeys = new Set(['faction_level'])
   private static readonly DivineEggs = ['vega', 'starfire', 'orion', 'aurora', 'celestia']
   private static readonly MythicEggs = [
     'dante',
@@ -46,14 +48,15 @@ export default class Eggs extends ChatCommandHandler {
 
     const easter = selectedProfile.events?.easter
     const totalChocolate = easter?.total_chocolate ?? 0
-    if (totalChocolate === 0) return `${givenUsername} does not have a chocolate factory.`
+    if (totalChocolate === 0) return context.app.i18n.t(($) => $['commands.eggs.none'], { username: givenUsername })
 
     let totalEggs = 0
     let uniqueEggs = 0
     let mythicEggs = 0
     let divineEggs = 0
     if (easter?.rabbits !== undefined) {
-      for (const RabbitEggCount of Object.values(easter.rabbits)) {
+      for (const [rabbitName, RabbitEggCount] of Object.entries(easter.rabbits)) {
+        if (Eggs.NonRabbitKeys.has(rabbitName)) continue
         if (typeof RabbitEggCount === 'number') {
           totalEggs += RabbitEggCount
           uniqueEggs++
@@ -73,6 +76,12 @@ export default class Eggs extends ChatCommandHandler {
       }
     }
 
-    return `${givenUsername} has collected ${totalEggs} chocolate eggs and unlocked ${mythicEggs} mythics and ${divineEggs} divines for a total of ${uniqueEggs}/579 rabbits`
+    return context.app.i18n.t(($) => $['commands.eggs.response'], {
+      username: givenUsername,
+      totalEggs,
+      mythicEggs,
+      divineEggs,
+      uniqueEggs
+    })
   }
 }
