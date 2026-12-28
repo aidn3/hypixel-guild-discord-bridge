@@ -2256,7 +2256,7 @@ Apache License
 The following npm packages may be included in this product:
 
  - @types/node-rsa@1.1.4
- - @types/node@26.2.0
+ - @types/node@26.6.12
  - @types/readable-stream@4.0.24
  - @types/ws@8.18.1
 
@@ -4882,7 +4882,7 @@ SOFTWARE.
 
 The following npm packages may be included in this product:
 
- - undici-types@8.3.0
+ - undici-types@8.9.0
  - undici@6.29.1
 
 These packages each contain the following license:

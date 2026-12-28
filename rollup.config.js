@@ -14,7 +14,7 @@ const fileName = 'main.mjs'
 export default {
   input: './index.ts',
   output: {
-    file: `./build/bundle/${fileName}`,
+    file: `./build/src/${fileName}`,
     format: 'esm',
     banner: generateHeader()
   },
@@ -25,11 +25,11 @@ export default {
     typescript({ tsconfig: './tsconfig.json', sourceMap: false }),
     copy({
       targets: [
-        { src: 'LICENSE', dest: 'build/bundle/' },
-        { src: 'third-party-licenses.txt', dest: 'build/bundle/' },
-        { src: 'package*', dest: 'build/bundle/' },
-        { src: '*.md', dest: 'build/bundle/' },
-        { src: 'docs', dest: 'build/bundle/' }
+        { src: 'LICENSE', dest: 'build/src/' },
+        { src: 'third-party-licenses.txt', dest: 'build/src/' },
+        { src: 'package*', dest: 'build/src/' },
+        { src: '*.md', dest: 'build/src/' },
+        { src: 'docs', dest: 'build/src/' }
       ]
     }),
     replace({

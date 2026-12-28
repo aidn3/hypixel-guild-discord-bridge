@@ -1,8 +1,0 @@
-{
-  "main": "main.mjs",
-  "mainFormat": "module",
-  "useVfs": true,
-  "vfsArchive": "vfs.zip",
-  "execArgv": ["--no-warnings", "--no-deprecation"],
-  "output": "../hypixel-guild-discord-bridge"
-}
