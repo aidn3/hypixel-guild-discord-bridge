@@ -21,7 +21,7 @@
     "lint:coverage": "npx type-coverage --detail true --update true",
     "test:compile": "npx tsc --noEmit",
     "test:run": "node --import tsx/esm index.ts --test",
-    "bundle:build": "./scripts/build.sh",
+    "bundle:build": "node --import tsx/esm scripts/build.ts",
     "validate": "npm install && npm run generate-code && npm run generate-docs && npm run generate-licenses && npm run lint:fix && npm run test:compile && npm run lint:coverage && npm run test:run"
   },
   "license": "MIT",
