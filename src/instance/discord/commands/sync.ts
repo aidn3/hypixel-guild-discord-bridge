@@ -1,7 +1,15 @@
 import assert from 'node:assert'
 
 import type { Guild, GuildMember } from 'discord.js'
-import { bold, escapeMarkdown, roleMention, SlashCommandBuilder, userMention } from 'discord.js'
+import {
+  bold,
+  escapeInlineCode,
+  escapeMarkdown,
+  inlineCode,
+  roleMention,
+  SlashCommandBuilder,
+  userMention
+} from 'discord.js'
 
 import { Color, Permission } from '../../../common/application-event.js'
 import type { DiscordCommandHandler } from '../../../common/commands.js'
@@ -146,8 +154,12 @@ async function formatRoleCondition(
   let message = ''
   message += `- ${conditionMet ? '✅' : '❌'}`
   message += ` ${roleMention(role.condition.roleId)} `
-  const display = await role.handler.displayCondition(context, role.condition.options)
-  message += bold(escapeMarkdown(display))
+  if (role.handler === undefined) {
+    message += `${inlineCode(escapeInlineCode(role.condition.typeId))}: ${inlineCode(JSON.stringify(role.condition.options))}`
+  } else {
+    const display = await role.handler.displayCondition(context, role.condition.options)
+    message += bold(escapeMarkdown(display))
+  }
 
   if (conditionResult?.type === ConditionResultType.Pass || conditionResult?.type === ConditionResultType.Fail) {
     message += `: ${escapeMarkdown(conditionResult.valueFormatted)}`

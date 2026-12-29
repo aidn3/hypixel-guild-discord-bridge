@@ -181,7 +181,10 @@ export default class ConditionsManager extends SubInstance<DiscordInstance, Clie
       context.progress.processedRoles++
 
       const handler = context.conditionsRegistry.get(condition.typeId)
-      if (handler === undefined) throw new Error(`handler id ${condition.typeId} not found.`)
+      if (handler === undefined) {
+        result.push({ result: undefined, condition: condition, handler: undefined })
+        continue
+      }
 
       let meetsCondition: boolean
       try {
@@ -231,7 +234,10 @@ export default class ConditionsManager extends SubInstance<DiscordInstance, Clie
       context.progress.processedNicknames++
 
       const handler = context.conditionsRegistry.get(condition.typeId)
-      if (handler === undefined) throw new Error(`handler id ${condition.typeId} not found.`)
+      if (handler === undefined) {
+        result.push({ result: undefined, condition: condition, handler: undefined })
+        continue
+      }
 
       let meetsCondition: boolean
       try {
@@ -269,7 +275,7 @@ export default class ConditionsManager extends SubInstance<DiscordInstance, Clie
 
 export interface ConditionUpdateResult<T> {
   condition: T
-  handler: ConditionHandler<ConditionOption, ConditionValue>
+  handler: ConditionHandler<ConditionOption, ConditionValue> | undefined
   result: ConditionResult<ConditionValue> | undefined
 }
 
