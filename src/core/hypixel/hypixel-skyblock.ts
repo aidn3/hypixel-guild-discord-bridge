@@ -547,7 +547,7 @@ export const SlayerHighestTierTable = {
   // 1 less due to index starting at 0
   zombie: 4,
   spider: 4,
-  wolf: 3,
+  wolf: 4,
   enderman: 3,
   blaze: 3,
   vampire: 4
