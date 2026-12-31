@@ -128,6 +128,7 @@ import Unlink from './triggers/unlink.js'
 import Unscramble from './triggers/unscramble.js'
 import UrchinCommand from './triggers/urchin.js'
 import Uuid from './triggers/uuid.js'
+import Vincent from './triggers/vincent.js'
 import Warp from './triggers/warp.js'
 import Weight from './triggers/weight.js'
 import Woolwars from './triggers/woolwars.js'
@@ -256,6 +257,7 @@ export class CommandsInstance extends Instance implements DisplayableInstance {
       new UrchinCommand(),
       new Uuid(),
       new Vengeance(),
+      new Vincent(),
       new Warp(),
       new Weight(),
       new Woolwars()

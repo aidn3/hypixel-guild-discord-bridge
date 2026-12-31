@@ -407,6 +407,8 @@
   "commands.chocobits.no-current": "{{username}}'s chocobits - 0 currently owned - {{total, number}} found total",
   "commands.runs.response-normal": "{{username}}: Catacombs - E {{f0, number}} - F1 {{f1, number}} - F2 {{f2, number}} - F3 {{f3, number}} - F4 {{f4, number}} - F5 {{f5, number}} - F6 {{f6, number}} - F7 {{f7, number}}",
   "commands.runs.response-mastermode": "{{username}}: Mastermode - M1 {{m1, number}} - M2 {{m2, number}} - M3 {{m3, number}} - M4 {{m4, number}} - M5 {{m5, number}} - M6 {{m6, number}} - M7 {{m7, number}}",
+  "commands.vincent.invalid-year": "{{username}}, invalid SkyBlock year. Dyes can only be predicted from year {{minimumYear}} onwards.",
+  "commands.vincent.response": "Vincent Year {{year}} - 2x: {{doubleDye1}}, {{doubleDye2}} - 3x: {{tripleDye}}",
   "economy.only-has": "{{targetUsername}} only has {{auraBalance, number}} aura.",
   "economy.need-more-aura": "{{username}}, you need {{amount, number}} more aura to use this! (costs {{cost, number}} aura)",
   "economy.amount-at-least-one": "{{username}}, the amount must be at least 1!",
