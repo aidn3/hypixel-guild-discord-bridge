@@ -5,11 +5,11 @@ import { ChatCommandGroup, ChatCommandHandler } from '../../../common/commands.j
 import type { SkyblockMember } from '../../../core/hypixel/hypixel-skyblock.js'
 import { getDungeonLevelWithOverflow } from '../../../core/hypixel/hypixel-skyblock.js'
 import type { Hypixel } from '../../../core/hypixel/hypixel.js'
+import { parseEncodedNbt } from '../../../utility/nbt.js'
 import {
   getSelectedSkyblockProfile,
   getUuidIfExists,
   hypixelApiNotSet,
-  parseEncodedNbt,
   playerNeverPlayedDungeons,
   playerNeverPlayedSkyblock,
   usernameNotExists

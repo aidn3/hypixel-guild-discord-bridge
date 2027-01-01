@@ -109,6 +109,7 @@ export interface SkyblockMember {
     stacks: Record<string, number>
   }
   nether_island_player_data?: {
+    abiphone?: { active_contacts?: string[] }
     selected_faction?: string
     mages_reputation?: number
     barbarians_reputation?: number
@@ -300,6 +301,7 @@ export interface SkyblockKuudraRun {
 }
 
 export interface SkyblockRift {
+  access?: { consumed_prism?: boolean }
   gallery?: { secured_trophies?: RiftSecureTrophies[] }
 }
 

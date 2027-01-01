@@ -21,6 +21,7 @@ import { KuudraCollection } from './handlers/kuudra-collection.js'
 import { Linked } from './handlers/linked.js'
 import { NotLinked } from './handlers/not-linked.js'
 import { SentMessages } from './handlers/sent-messages.js'
+import { SkyblockAccessoryPower } from './handlers/skyblock-accessory-power.js'
 import { SkyblockAlchemyLevel } from './handlers/skyblock-alchemy-level.js'
 import { SkyblockApi } from './handlers/skyblock-api.js'
 import { SkyblockArcherLevel } from './handlers/skyblock-archer-level.js'
@@ -44,7 +45,6 @@ import { KuudraHot } from './handlers/skyblock-kuudra-hot.js'
 import { KuudraInfernal } from './handlers/skyblock-kuudra-infernal.js'
 import { SkyblockLevel } from './handlers/skyblock-level.js'
 import { SkyblockMageLevel } from './handlers/skyblock-mage-level.js'
-import { SkyblockMaxAccessoryPower } from './handlers/skyblock-max-accessory-power.js'
 import { SkyblockMiningLevel } from './handlers/skyblock-mining-level.js'
 import { SkyblockNetworth } from './handlers/skyblock-networth.js'
 import { SkyblockTarantulaLevel } from './handlers/skyblock-spider-slayer-level.js'
@@ -70,7 +70,7 @@ export class ConditionsRegistry {
     this.registerHandler(new HasDiscordRole())
     this.registerHandler(new InDiscordServer())
     this.registerHandler(new SkyblockLevel())
-    this.registerHandler(new SkyblockMaxAccessoryPower())
+    this.registerHandler(new SkyblockAccessoryPower())
     this.registerHandler(new SkyblockType())
     this.registerHandler(new CatacombsLevel())
     this.registerHandler(new SkyblockHealerLevel())

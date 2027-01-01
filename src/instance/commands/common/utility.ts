@@ -1,7 +1,5 @@
 import assert from 'node:assert'
 
-import nbt from 'prismarine-nbt'
-
 import type { ChatCommandContext } from '../../../common/commands.js'
 import type { SkyblockMember } from '../../../core/hypixel/hypixel-skyblock.js'
 import type { Hypixel } from '../../../core/hypixel/hypixel.js'
@@ -29,12 +27,6 @@ export async function getSelectedSkyblockProfile(
   const selected = profile?.members[uuid]
   assert.ok(selected)
   return selected
-}
-
-export async function parseEncodedNbt<T>(base64: string): Promise<T> {
-  const decoded = Buffer.from(base64, 'base64')
-  const parsed = await nbt.parse(decoded)
-  return nbt.simplify(parsed.parsed) as T
 }
 
 export function usernameNotExists(context: ChatCommandContext, givenUsername: string): string {
