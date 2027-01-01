@@ -21,7 +21,7 @@ A shorter version can also be used: `!- rtca`
 | ----------------- | ---------------------------------------------------------------------------------- |
 | `!67`             | It is 67!                                                                          |
 | `!8ball`          | Returns a basic 8 ball response                                                    |
-| `!accessorypower` | Returns a player's highest recorded SkyBlock Accessory Power                       |
+| `!accessorypower` | Returns a player's SkyBlock accessory power                                        |
 | `!agatha`         | Returns a player's Agatha and foraging personal bests                              |
 | `!age`            | Returns the day someone first logged on to Hypixel                                 |
 | `!api`            | Returns a player's SkyBlock API status                                             |

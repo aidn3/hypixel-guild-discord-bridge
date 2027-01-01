@@ -1,5 +1,6 @@
 import type { ChatCommandContext } from '../../../common/commands.js'
 import { ChatCommandGroup, ChatCommandHandler } from '../../../common/commands.js'
+import { getCurrentAccessoryPower } from '../../../core/hypixel/skyblock-accessory-power.js'
 import {
   getSelectedSkyblockProfile,
   getUuidIfExists,
@@ -14,7 +15,7 @@ export default class AccessoryPower extends ChatCommandHandler {
       type: ChatCommandGroup.General,
       id: 'magical-power',
       triggers: ['accessorypower', 'ap', 'power', 'accessories', 'acc', 'talisman', 'talismans', 'talismen', 'mp'],
-      description: "Returns a player's highest recorded SkyBlock Accessory Power",
+      description: "Returns a player's SkyBlock accessory power",
       example: `mp %s`
     })
   }
@@ -32,12 +33,19 @@ export default class AccessoryPower extends ChatCommandHandler {
 
     const noValue = '(none)'
 
+    const currentAccessoryPower = await getCurrentAccessoryPower(selectedProfile, context.logger)
     const highestAccessoryPower = selectedProfile.accessory_bag_storage?.highest_magical_power ?? 0
     const stone = selectedProfile.accessory_bag_storage?.selected_power ?? noValue
     const tuning = selectedProfile.accessory_bag_storage?.tuning.slot_0
 
     let result = `${givenUsername}:`
-    result += ` Highest AP ${highestAccessoryPower}`
+    if (currentAccessoryPower === undefined) {
+      result += ` Highest AP ${highestAccessoryPower.toLocaleString('en-US')}`
+    } else if (highestAccessoryPower > currentAccessoryPower) {
+      result += ` AP ${currentAccessoryPower.toLocaleString('en-US')} (Highest ${highestAccessoryPower.toLocaleString('en-US')})`
+    } else {
+      result += ` AP ${currentAccessoryPower.toLocaleString('en-US')}`
+    }
     result += ` - Stone: ${stone}`
     result += ` - Tuning: `
 
