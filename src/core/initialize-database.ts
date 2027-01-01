@@ -109,6 +109,9 @@ export function initializeCoreDatabase(application: Application, sqliteManager: 
   sqliteManager.registerMigrator((database) => {
     migrateFrom32to33(database)
   })
+  sqliteManager.registerMigrator((database, logger) => {
+    migrateFrom33to34(database, logger)
+  })
 
   sqliteManager.migrate(name)
 }
@@ -1356,6 +1359,29 @@ function migrateFrom32to33(database: Database): void {
   )
   database.exec('INSERT INTO "discordLinkButton" SELECT * FROM "discordLinkButton_old"')
   database.exec('DROP TABLE "discordLinkButton_old"')
+}
+
+function migrateFrom33to34(database: Database, logger: Logger4Js): void {
+  const tables = [
+    'discordRolesConditions',
+    'discordNicknameConditions',
+    'minecraftGuildJoinConditions',
+    'minecraftGuildRoleConditions',
+    'minecraftGuildStayConditions'
+  ]
+
+  // This condition only checked the highest accessory power before, so existing ones keep doing that.
+  let totalUpdates = 0
+  for (const table of tables) {
+    totalUpdates += database
+      .prepare(
+        `UPDATE ${table} SET typeId = 'reached-hypixel-skyblock-accessory-power', options = json_set(options, '$.powerType', 'highest') WHERE typeId = 'reached-hypixel-skyblock-max-accessory-power'`
+      )
+      .run().changes
+  }
+  if (totalUpdates > 0) {
+    logger.debug(`Updated ${totalUpdates} conditions entry regarding skyblock accessory power`)
+  }
 }
 
 function findIdentifier(identifiers: string[]): { originInstance: string; userId: string } | undefined {
