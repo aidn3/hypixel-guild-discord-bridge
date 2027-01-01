@@ -3,11 +3,11 @@ import { ContentType } from '../../../common/application-event.js'
 import type { ChatCommandContext } from '../../../common/commands.js'
 import { ChatCommandGroup, ChatCommandHandler } from '../../../common/commands.js'
 import MinecraftRenderer from '../../../utility/minecraft-renderer.js'
+import { parseEncodedNbt } from '../../../utility/nbt.js'
 import {
   getSelectedSkyblockProfile,
   getUuidIfExists,
   hypixelApiNotSet,
-  parseEncodedNbt,
   playerNeverPlayedSkyblock,
   usernameNotExists
 } from '../common/utility.js'
