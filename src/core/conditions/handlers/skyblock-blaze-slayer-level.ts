@@ -59,7 +59,7 @@ export class SkyblockBlazeLevel extends ConditionHandler<SkyblockBlazeLevelOptio
     }
 
     const highestExperience = profiles
-      .map((profile) => profile.slayer?.slayer_bosses.blaze.xp ?? 0)
+      .map((profile) => profile.slayer?.slayer_bosses.blaze?.xp ?? 0)
       // eslint-disable-next-line unicorn/no-array-reduce
       .reduce((a, b) => Math.max(a, b))
     const highestLevel = getSlayerLevel(highestExperience, 'blaze')
